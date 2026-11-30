@@ -25,8 +25,12 @@ import {
   LogOut,
   KeyRound,
   ShieldCheck,
+  BookOpen,
+  Users,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { AdminCoursesManager } from "@/components/admin/AdminCoursesManager";
+import { AdminLeadsManager } from "@/components/admin/AdminLeadsManager";
 
 interface CertificateRecord {
   id: string;
@@ -74,7 +78,10 @@ export function AdminCertificateUpload() {
   const [pinError, setPinError] = useState<string | null>(null);
   const [rememberMe, setRememberMe] = useState(true);
 
-  // Tabs State
+  // Master Portal Section State: Certificates vs Courses vs Leads
+  const [mainSection, setMainSection] = useState<"certificates" | "courses" | "leads">("certificates");
+
+  // Certificate Sub-Tabs State
   const [activeTab, setActiveTab] = useState<"auto" | "manage" | "pdf">("manage");
 
   // Tab 1: Auto Certificate Generator Form State
@@ -605,7 +612,7 @@ export function AdminCertificateUpload() {
     <section className="px-4 py-10" dir="rtl">
       <div
         className={`mx-auto rounded-3xl border border-gray-200 bg-white p-6 shadow-2xl sm:p-10 transition-all duration-300 ${
-          activeTab === "manage" ? "max-w-5xl" : "max-w-2xl"
+          mainSection !== "certificates" || activeTab === "manage" ? "max-w-5xl" : "max-w-2xl"
         }`}
       >
         {/* Admin Session Status Top Bar */}
@@ -629,19 +636,70 @@ export function AdminCertificateUpload() {
           </button>
         </div>
 
-        <div className="text-center mb-8">
-          <div className="mx-auto mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-[var(--gsm-blue)]">
-            <Award className="h-8 w-8" />
-          </div>
+        {/* Master Navigation Bar: Certificates vs Courses vs Leads */}
+        <div className="mb-8 grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-2xl bg-slate-100 p-1.5 text-sm font-bold shadow-inner">
+          <button
+            type="button"
+            onClick={() => setMainSection("certificates")}
+            className={`flex items-center justify-center gap-2 rounded-xl py-3 px-4 transition cursor-pointer ${
+              mainSection === "certificates"
+                ? "bg-white text-[var(--gsm-navy)] shadow-md font-black"
+                : "text-gray-600 hover:text-gray-900"
+            }`}
+          >
+            <Award className="h-4 w-4 text-[var(--gsm-blue)]" />
+            <span>إدارة الشهادات</span>
+          </button>
 
-          <h1 className="text-3xl font-extrabold text-[var(--gsm-navy)] sm:text-4xl">
-            لوحة إدارة وإصدار الشهادات
-          </h1>
+          <button
+            type="button"
+            onClick={() => setMainSection("courses")}
+            className={`flex items-center justify-center gap-2 rounded-xl py-3 px-4 transition cursor-pointer ${
+              mainSection === "courses"
+                ? "bg-white text-[var(--gsm-navy)] shadow-md font-black"
+                : "text-gray-600 hover:text-gray-900"
+            }`}
+          >
+            <BookOpen className="h-4 w-4 text-[var(--gsm-blue)]" />
+            <span>إدارة وتعديل الكورسات</span>
+          </button>
 
-          <p className="mt-2 text-base text-gray-500">
-            أصدر وابحث وعدّل أو احذف شهادات خريجي الأكاديمية بنظام سوبابيز المباشر
-          </p>
+          <button
+            type="button"
+            onClick={() => setMainSection("leads")}
+            className={`flex items-center justify-center gap-2 rounded-xl py-3 px-4 transition cursor-pointer ${
+              mainSection === "leads"
+                ? "bg-white text-[var(--gsm-navy)] shadow-md font-black"
+                : "text-gray-600 hover:text-gray-900"
+            }`}
+          >
+            <Users className="h-4 w-4 text-emerald-600" />
+            <span>طلبات الحجز والعملاء</span>
+          </button>
         </div>
+
+        {/* SECTION 2: COURSES MANAGEMENT */}
+        {mainSection === "courses" && <AdminCoursesManager />}
+
+        {/* SECTION 3: LEADS CRM */}
+        {mainSection === "leads" && <AdminLeadsManager />}
+
+        {/* SECTION 1: CERTIFICATES MANAGEMENT */}
+        {mainSection === "certificates" && (
+          <div>
+            <div className="text-center mb-8">
+              <div className="mx-auto mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-[var(--gsm-blue)]">
+                <Award className="h-8 w-8" />
+              </div>
+
+              <h1 className="text-3xl font-extrabold text-[var(--gsm-navy)] sm:text-4xl">
+                لوحة إدارة وإصدار الشهادات
+              </h1>
+
+              <p className="mt-2 text-base text-gray-500">
+                أصدر وابحث وعدّل أو احذف شهادات خريجي الأكاديمية بنظام سوبابيز المباشر
+              </p>
+            </div>
 
         {/* Global Feedback Banner for Management actions */}
         {manageFeedback && (
@@ -1306,13 +1364,30 @@ export function AdminCertificateUpload() {
           </div>
         )}
 
-        {/* FOOTER LINK */}
-        <div className="mt-8 text-center pt-6 border-t border-gray-100">
+          </div>
+        )}
+
+        {/* FOOTER NAVIGATION */}
+        <div className="mt-8 text-center pt-6 border-t border-gray-100 flex flex-wrap items-center justify-center gap-4 text-xs font-semibold text-gray-500">
+          <Link
+            href="/"
+            className="hover:text-[var(--gsm-blue)] transition"
+          >
+            الصفحة الرئيسية للموقع
+          </Link>
+          <span>•</span>
+          <Link
+            href="/courses"
+            className="hover:text-[var(--gsm-blue)] transition"
+          >
+            صفحة جميع الدورات (Courses)
+          </Link>
+          <span>•</span>
           <Link
             href="/verify"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-[var(--gsm-blue)]"
+            className="hover:text-[var(--gsm-blue)] transition"
           >
-            الانتقال إلى صفحة التحقق العامة (Verify)
+            صفحة التحقق من الشهادات (Verify)
           </Link>
         </div>
       </div>

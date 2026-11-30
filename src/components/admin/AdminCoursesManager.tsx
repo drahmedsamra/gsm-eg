@@ -1,0 +1,779 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  BookOpen,
+  Plus,
+  Edit,
+  Trash2,
+  ExternalLink,
+  RefreshCw,
+  CheckCircle2,
+  AlertCircle,
+  X,
+  Check,
+  Copy,
+  Search,
+  Eye,
+  EyeOff,
+  Coins,
+  Clock,
+} from "lucide-react";
+
+export interface CourseDbItem {
+  id: string;
+  slug: string;
+  title: string;
+  short_description?: string;
+  long_description?: string;
+  thumbnail?: string | null;
+  price: number;
+  old_price?: number | null;
+  duration?: string;
+  published: boolean;
+  created_at?: string;
+}
+
+export function AdminCoursesManager() {
+  const [courses, setCourses] = useState<CourseDbItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // Add / Edit Modal State
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingCourse, setEditingCourse] = useState<CourseDbItem | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Delete State
+  const [deletingCourse, setDeletingCourse] = useState<CourseDbItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // RLS SQL Helper Banner
+  const [showRlsHelper, setShowRlsHelper] = useState(false);
+  const [copiedSql, setCopiedSql] = useState(false);
+
+  // Form inputs
+  const [form, setForm] = useState({
+    title: "",
+    slug: "",
+    short_description: "",
+    long_description: "",
+    price: "",
+    old_price: "",
+    duration: "30 ساعة تدريبية",
+    thumbnail: "",
+    published: true,
+  });
+
+  const fetchCourses = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/courses");
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setCourses(data.courses || []);
+      } else {
+        setFeedback({ type: "error", text: data.error || "فشل تحميل الكورسات" });
+      }
+    } catch {
+      setFeedback({ type: "error", text: "تعذر الاتصال بالخادم لجلب الكورسات" });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/courses")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!active) return;
+        if (data.success) {
+          setCourses(data.courses || []);
+        } else {
+          setFeedback({ type: "error", text: data.error || "فشل تحميل الكورسات" });
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setFeedback({ type: "error", text: "تعذر الاتصال بالخادم لجلب الكورسات" });
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleOpenAdd = () => {
+    setEditingCourse(null);
+    setForm({
+      title: "",
+      slug: "",
+      short_description: "",
+      long_description: "",
+      price: "5000",
+      old_price: "7000",
+      duration: "32 ساعة تدريبية",
+      thumbnail: "",
+      published: true,
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleOpenEdit = (c: CourseDbItem) => {
+    setEditingCourse(c);
+    setForm({
+      title: c.title || "",
+      slug: c.slug || "",
+      short_description: c.short_description || "",
+      long_description: c.long_description || "",
+      price: String(c.price || 0),
+      old_price: c.old_price ? String(c.old_price) : "",
+      duration: c.duration || "30 ساعة تدريبية",
+      thumbnail: c.thumbnail || "",
+      published: c.published !== false,
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleFormSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.title.trim() || !form.slug.trim()) {
+      alert("اسم الكورس والرابط (Slug) حقول إجبارية");
+      return;
+    }
+
+    setIsSaving(true);
+    setFeedback(null);
+
+    const payload = {
+      id: editingCourse?.id,
+      title: form.title.trim(),
+      slug: form.slug.trim().toLowerCase().replace(/\s+/g, "-"),
+      short_description: form.short_description.trim(),
+      long_description: form.long_description.trim(),
+      price: Number(form.price) || 0,
+      old_price: form.old_price ? Number(form.old_price) : null,
+      duration: form.duration.trim(),
+      thumbnail: form.thumbnail.trim() || null,
+      published: form.published,
+    };
+
+    try {
+      const isEdit = Boolean(editingCourse);
+      const res = await fetch("/api/admin/courses", {
+        method: isEdit ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        setIsModalOpen(false);
+        setFeedback({
+          type: "success",
+          text: isEdit ? "تم تحديث بيانات الكورس بنجاح!" : "تمت إضافة الكورس الجديد بنجاح!",
+        });
+        fetchCourses();
+      } else {
+        if (data.code === "42501" || (data.error && data.error.includes("row-level security"))) {
+          setShowRlsHelper(true);
+        }
+        setFeedback({ type: "error", text: data.error || "حدث خطأ أثناء الحفظ" });
+      }
+    } catch {
+      setFeedback({ type: "error", text: "فشل إرسال البيانات إلى الخادم" });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Quick Toggle Published
+  const handleTogglePublish = async (course: CourseDbItem) => {
+    try {
+      const newStatus = !course.published;
+      const res = await fetch("/api/admin/courses", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: course.id, published: newStatus }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setCourses((prev) =>
+          prev.map((c) => (c.id === course.id ? { ...c, published: newStatus } : c))
+        );
+        setFeedback({
+          type: "success",
+          text: newStatus
+            ? `تم تفعيل عرض كورس (${course.title}) في الموقع`
+            : `تم إخفاء كورس (${course.title}) مؤقتاً من الموقع`,
+        });
+        setTimeout(() => setFeedback(null), 3000);
+      } else {
+        if (data.code === "42501" || (data.error && data.error.includes("row-level security"))) {
+          setShowRlsHelper(true);
+        }
+        setFeedback({ type: "error", text: data.error || "فشل تغيير حالة الكورس" });
+      }
+    } catch {
+      setFeedback({ type: "error", text: "تعذر الاتصال بالخادم" });
+    }
+  };
+
+  // Delete Course
+  const handleConfirmDelete = async () => {
+    if (!deletingCourse) return;
+    setIsDeleting(true);
+
+    try {
+      const res = await fetch(`/api/admin/courses?id=${deletingCourse.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setCourses((prev) => prev.filter((c) => c.id !== deletingCourse.id));
+        setDeletingCourse(null);
+        setFeedback({ type: "success", text: `تم حذف كورس (${deletingCourse.title}) بنجاح` });
+        setTimeout(() => setFeedback(null), 3500);
+      } else {
+        if (data.code === "42501" || (data.error && data.error.includes("row-level security"))) {
+          setShowRlsHelper(true);
+        }
+        setFeedback({ type: "error", text: data.error || "فشل حذف الكورس" });
+      }
+    } catch {
+      setFeedback({ type: "error", text: "تعذر الاتصال بالخادم لحذف الكورس" });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const copyRlsSql = () => {
+    const sql = `ALTER TABLE courses DISABLE ROW LEVEL SECURITY;\nALTER TABLE leads DISABLE ROW LEVEL SECURITY;`;
+    navigator.clipboard.writeText(sql);
+    setCopiedSql(true);
+    setTimeout(() => setCopiedSql(false), 3000);
+  };
+
+  const filteredCourses = courses.filter((c) => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase().trim();
+    return (
+      c.title.toLowerCase().includes(q) ||
+      c.slug.toLowerCase().includes(q) ||
+      (c.short_description && c.short_description.toLowerCase().includes(q))
+    );
+  });
+
+  return (
+    <div className="space-y-6 animate-fadeIn" dir="rtl">
+      {/* Top Banner / Actions */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-gradient-to-r from-blue-50/70 to-indigo-50/50 p-5 rounded-2xl border border-blue-100">
+        <div>
+          <h2 className="text-xl font-black text-[var(--gsm-navy)] flex items-center gap-2">
+            <BookOpen className="h-5 w-5 text-[var(--gsm-blue)]" />
+            <span>إدارة وتعديل الكورسات التدريبية</span>
+          </h2>
+          <p className="text-xs text-gray-500 mt-1">
+            عدّل الأسعار، الخصومات، مدد التدريب، أو أضف دورة تدريبية جديدة لتظهر فورياً في الموقع
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleOpenAdd}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--gsm-blue)] px-5 py-3 text-sm font-bold text-white shadow-md hover:opacity-90 transition cursor-pointer shrink-0"
+        >
+          <Plus className="h-4 w-4" />
+          <span>إضافة كورس جديد</span>
+        </button>
+      </div>
+
+      {/* RLS Helper Banner (Shown if Supabase policy prevents direct edits) */}
+      {showRlsHelper && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-900 animate-fadeIn">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2 font-bold text-sm text-amber-800">
+              <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
+              <span>تفعيل صلاحية التعديل في سوبابيز (مرة واحدة فقط)</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowRlsHelper(false)}
+              className="text-amber-500 hover:text-amber-800 p-1"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <p className="text-xs text-amber-800 mt-2 leading-relaxed">
+            لحفظ تعديلات الكورسات بنجاح، افتح **SQL Editor** في لوحة تحكم سوبابيز الخاصة بك، وشغّل هذا السطر لمرة واحدة فقط لتمكين الإضافة والتعديل:
+          </p>
+          <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-amber-100/80 p-3 font-mono text-xs text-amber-950">
+            <code>ALTER TABLE courses DISABLE ROW LEVEL SECURITY;</code>
+            <button
+              type="button"
+              onClick={copyRlsSql}
+              className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 transition cursor-pointer shrink-0"
+            >
+              {copiedSql ? (
+                <>
+                  <Check className="h-3.5 w-3.5" />
+                  <span>تم النسخ!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>نسخ SQL</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Feedback Notification */}
+      {feedback && (
+        <div
+          className={`flex items-center justify-between gap-3 rounded-2xl p-4 text-sm font-bold animate-fadeIn ${
+            feedback.type === "success"
+              ? "border border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border border-red-200 bg-red-50 text-red-700"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {feedback.type === "success" ? (
+              <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+            ) : (
+              <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
+            )}
+            <span>{feedback.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            className="text-gray-400 hover:text-gray-700 cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Search and Refresh bar */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="relative flex-1">
+          <Search className="absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="ابحث باسم الكورس، أو الرابط (slug)..."
+            className="w-full rounded-2xl border border-gray-300 py-3 pr-12 pl-10 text-sm font-medium outline-none transition focus:border-[var(--gsm-blue)] focus:ring-2 focus:ring-blue-100"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={fetchCourses}
+          disabled={loading}
+          title="تحديث قائمة الكورسات"
+          className="inline-flex items-center justify-center gap-2 rounded-2xl border border-gray-300 bg-white px-4 py-3 text-sm font-bold text-gray-700 hover:bg-gray-50 transition cursor-pointer shrink-0 disabled:opacity-50"
+        >
+          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin text-[var(--gsm-blue)]" : ""}`} />
+          <span>تحديث</span>
+        </button>
+      </div>
+
+      {/* Courses Cards / Table */}
+      {loading && courses.length === 0 ? (
+        <div className="rounded-2xl border border-gray-100 bg-gray-50 p-12 text-center">
+          <RefreshCw className="mx-auto h-8 w-8 animate-spin text-[var(--gsm-blue)] mb-3" />
+          <p className="text-sm font-bold text-gray-600">جارٍ جلب الكورسات من قاعدة البيانات...</p>
+        </div>
+      ) : filteredCourses.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 p-12 text-center">
+          <BookOpen className="mx-auto h-10 w-10 text-gray-300 mb-3" />
+          <p className="text-base font-bold text-gray-700">لم يتم العثور على كورسات</p>
+          <p className="text-xs text-gray-400 mt-1">
+            {searchQuery
+              ? "جرّب البحث بكلمة أو رابط مختلف"
+              : "لا توجد كورسات مسجلة، اضغط على زر 'إضافة كورس جديد' بالأعلى"}
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-4">
+          {filteredCourses.map((c) => {
+            const savings =
+              c.old_price && c.price && c.old_price > c.price ? c.old_price - c.price : null;
+
+            return (
+              <div
+                key={c.id || c.slug}
+                className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 p-5 rounded-2xl border border-gray-200 bg-white hover:border-blue-200 transition-all shadow-xs hover:shadow-md"
+              >
+                {/* Right: Info */}
+                <div className="flex items-start gap-4">
+                  <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-gray-100 hidden sm:block">
+                    {c.thumbnail ? (
+                      <Image
+                        src={c.thumbnail}
+                        alt={c.title}
+                        fill
+                        className="object-cover"
+                        unoptimized
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-gray-400">
+                        <BookOpen className="h-6 w-6" />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-extrabold text-gray-900 text-lg">{c.title}</h3>
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePublish(c)}
+                        title={c.published ? "انقر لإخفاء الكورس من الموقع" : "انقر لنشر الكورس"}
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold cursor-pointer transition ${
+                          c.published
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                            : "bg-gray-100 text-gray-500 border border-gray-200 hover:bg-gray-200"
+                        }`}
+                      >
+                        {c.published ? (
+                          <>
+                            <Eye className="h-3 w-3 text-emerald-600" />
+                            <span>معروض في الموقع</span>
+                          </>
+                        ) : (
+                          <>
+                            <EyeOff className="h-3 w-3 text-gray-400" />
+                            <span>مسودة / مخفي</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    <p className="text-xs text-gray-500 font-mono">
+                      الرابط: <span className="text-[var(--gsm-blue)]">/courses/{c.slug}</span>
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-gray-600">
+                      <span className="flex items-center gap-1 font-bold text-gray-900 bg-blue-50 px-2.5 py-0.5 rounded-lg border border-blue-100 text-sm">
+                        <Coins className="h-3.5 w-3.5 text-[var(--gsm-blue)]" />
+                        <span>{c.price.toLocaleString()} ج.م</span>
+                      </span>
+
+                      {c.old_price && (
+                        <span className="text-gray-400 line-through">
+                          {c.old_price.toLocaleString()} ج.م
+                        </span>
+                      )}
+
+                      {savings && (
+                        <span className="rounded-md bg-red-50 text-red-600 px-2 py-0.5 text-[11px] font-bold">
+                          خصم {savings.toLocaleString()} ج.م
+                        </span>
+                      )}
+
+                      {c.duration && (
+                        <span className="flex items-center gap-1 text-gray-500">
+                          <Clock className="h-3.5 w-3.5" />
+                          <span>{c.duration}</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Left: Actions */}
+                <div className="flex items-center justify-end gap-2 shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100">
+                  <Link
+                    href={`/courses/${c.slug}`}
+                    target="_blank"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 hover:text-[var(--gsm-blue)] transition"
+                    title="معاينة صفحة الكورس على الموقع"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    <span>معاينة</span>
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEdit(c)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 border border-amber-200 px-4 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100 transition cursor-pointer"
+                  >
+                    <Edit className="h-3.5 w-3.5" />
+                    <span>تعديل السعر والبيانات</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setDeletingCourse(c)}
+                    className="p-2 rounded-xl text-red-500 hover:text-red-700 hover:bg-red-50 transition cursor-pointer"
+                    title="حذف الكورس"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ADD / EDIT MODAL */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+          <div
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-gray-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-6">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-blue-50 text-[var(--gsm-blue)]">
+                  <BookOpen className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-black text-lg text-gray-900">
+                    {editingCourse ? "تعديل بيانات الكورس" : "إضافة كورس تدريبي جديد"}
+                  </h3>
+                  <p className="text-xs text-gray-500">
+                    {editingCourse ? editingCourse.title : "أدخل تفاصيل الدورة والأسعار"}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleFormSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  اسم الكورس بالعربية *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.title}
+                  onChange={(e) => {
+                    const newTitle = e.target.value;
+                    setForm((prev) => ({
+                      ...prev,
+                      title: newTitle,
+                      // Auto slug if creating
+                      slug: !editingCourse && !prev.slug ? newTitle.toLowerCase().replace(/\s+/g, "-") : prev.slug,
+                    }));
+                  }}
+                  placeholder="مثال: كورس صيانة شاشات وباغات المحمول"
+                  className="w-full rounded-xl border border-gray-300 p-3 text-sm font-bold outline-none focus:border-[var(--gsm-blue)] focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  رابط الكورس (Slug) بالإنجليزية *
+                </label>
+                <input
+                  type="text"
+                  required
+                  dir="ltr"
+                  value={form.slug}
+                  onChange={(e) => setForm({ ...form, slug: e.target.value })}
+                  placeholder="screen-repair-course"
+                  className="w-full rounded-xl border border-gray-300 p-3 text-sm font-mono font-bold outline-none focus:border-[var(--gsm-blue)] focus:ring-2 focus:ring-blue-100"
+                />
+                <p className="text-[11px] text-gray-400 mt-1">
+                  سيكون رابط الكورس: https://gsm-eg.com/courses/{form.slug || "example-course"}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    السعر الحالي بعد الخصم (بالجنيه المصري) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    value={form.price}
+                    onChange={(e) => setForm({ ...form, price: e.target.value })}
+                    placeholder="5000"
+                    className="w-full rounded-xl border border-gray-300 p-3 text-sm font-bold outline-none focus:border-[var(--gsm-blue)] focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    السعر الأصلي قبل الخصم (اختياري)
+                  </label>
+                  <input
+                    type="number"
+                    value={form.old_price}
+                    onChange={(e) => setForm({ ...form, old_price: e.target.value })}
+                    placeholder="7000"
+                    className="w-full rounded-xl border border-gray-300 p-3 text-sm outline-none focus:border-[var(--gsm-blue)] focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  مدة التدريب (Duration)
+                </label>
+                <input
+                  type="text"
+                  value={form.duration}
+                  onChange={(e) => setForm({ ...form, duration: e.target.value })}
+                  placeholder="مثال: 32 ساعة تدريبية"
+                  className="w-full rounded-xl border border-gray-300 p-3 text-sm outline-none focus:border-[var(--gsm-blue)] focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  الوصف المختصر (يظهر في كارت الكورس بالصفحة الرئيسية)
+                </label>
+                <textarea
+                  rows={2}
+                  value={form.short_description}
+                  onChange={(e) => setForm({ ...form, short_description: e.target.value })}
+                  placeholder="وصف مختصر ومحفز للزائر..."
+                  className="w-full rounded-xl border border-gray-300 p-3 text-sm outline-none focus:border-[var(--gsm-blue)] focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  التفاصيل والمحتوى الكامل للدورة (يظهر بصفحة الكورس)
+                </label>
+                <textarea
+                  rows={4}
+                  value={form.long_description}
+                  onChange={(e) => setForm({ ...form, long_description: e.target.value })}
+                  placeholder="محاور الدورة، ما سيتعلمه المتدرب، المميزات، شروط الالتحاق..."
+                  className="w-full rounded-xl border border-gray-300 p-3 text-sm outline-none focus:border-[var(--gsm-blue)] focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  رابط صورة الكورس (Thumbnail URL)
+                </label>
+                <input
+                  type="url"
+                  dir="ltr"
+                  value={form.thumbnail}
+                  onChange={(e) => setForm({ ...form, thumbnail: e.target.value })}
+                  placeholder="https://..."
+                  className="w-full rounded-xl border border-gray-300 p-3 text-sm outline-none focus:border-[var(--gsm-blue)] focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+
+              <div className="pt-2">
+                <label className="flex items-center gap-2 text-sm font-bold text-gray-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={form.published}
+                    onChange={(e) => setForm({ ...form, published: e.target.checked })}
+                    className="h-4 w-4 rounded border-gray-300 text-[var(--gsm-blue)] focus:ring-[var(--gsm-blue)] cursor-pointer"
+                  />
+                  <span>نشر الكورس وتفعيله في الموقع فوراً</span>
+                </label>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-5 border-t border-gray-100 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="rounded-xl border border-gray-300 px-5 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+                >
+                  إلغاء
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--gsm-blue)] px-6 py-2.5 text-sm font-bold text-white hover:opacity-90 transition disabled:opacity-50 cursor-pointer shadow-sm"
+                >
+                  {isSaving ? (
+                    <span>جارٍ الحفظ...</span>
+                  ) : (
+                    <>
+                      <Check className="h-4 w-4" />
+                      <span>{editingCourse ? "حفظ التعديلات" : "إضافة الكورس"}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* DELETE CONFIRMATION MODAL */}
+      {deletingCourse && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+          <div
+            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-gray-200 text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-red-100 text-red-600">
+              <Trash2 className="h-7 w-7" />
+            </div>
+
+            <h3 className="text-xl font-black text-gray-900 mb-2">
+              تأكيد حذف الكورس
+            </h3>
+
+            <p className="text-sm text-gray-600 leading-relaxed mb-6">
+              هل أنت متأكد من رغبتك في حذف دورة{" "}
+              <strong className="text-gray-900">({deletingCourse.title})</strong> نهائياً من الموقع؟
+            </p>
+
+            <div className="flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setDeletingCourse(null)}
+                className="flex-1 rounded-xl border border-gray-300 py-3 text-sm font-bold text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+              >
+                إلغاء
+              </button>
+
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleConfirmDelete}
+                className="flex-1 rounded-xl bg-red-600 py-3 text-sm font-bold text-white hover:bg-red-700 transition disabled:opacity-50 cursor-pointer shadow-sm"
+              >
+                {isDeleting ? "جارٍ الحذف..." : "نعم، احذف الكورس"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
