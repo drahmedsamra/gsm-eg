@@ -321,17 +321,17 @@ const ui = {
 
 const heroTags = {
   ar: [
-    "التدريب عملي",
-    "مختبرات حديثة",
-    "أقوي المحاضرين",
-    "لجميع الأعمار",
+    "كورسات صيانة الموبايل",
+    "هندسة الإلكترونيات",
+    "برمجة وروبوتات الأطفال",
+    "تدريب عملي 100%",
   ],
 
   en: [
-    "Hands-on learning",
-    "Modern labs",
-    "Best instructors",
-    "Kids & youth",
+    "Mobile Phone Repair",
+    "Electronics Engineering",
+    "Coding & Robotics for Kids",
+    "100% Practical Training",
   ],
 } as const;
 

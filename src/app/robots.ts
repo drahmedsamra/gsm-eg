@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin/", "/ziad/"],
+      disallow: ["/admin/", "/ziad/", "/api/admin/"],
     },
 
     sitemap: "https://gsm-eg.com/sitemap.xml",

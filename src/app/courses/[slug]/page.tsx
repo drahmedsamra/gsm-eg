@@ -12,6 +12,39 @@ type PageProps = {
   }>;
 };
 
+const courseKeywordsMap: Record<string, string[]> = {
+  "mobile-repair-course": [
+    "كورس صيانة الموبايل",
+    "تعليم صيانة الموبايل من الصفر",
+    "دورة صيانة الهواتف المحمولة",
+    "صيانة ايفون واندرويد",
+    "هاردوير وسوفت وير موبايل",
+    "مخططات صيانة الموبايل",
+    "صيانة الشاشات والباغات",
+    "أكاديمية جي اس ام مصر",
+  ],
+  "electronics-course": [
+    "كورس الالكترونيات",
+    "كورس الكترونيات عملية",
+    "هندسة الالكترونيات",
+    "فحص وقياس المكونات الالكترونية",
+    "اصلاح الدوائر الالكترونية",
+    "قراءة المخططات",
+    "أحمد سمرة إلكترونيات",
+    "أكاديمية جي اس ام مصر",
+  ],
+  "little-inventor-course": [
+    "كورس برمجة للاطفال",
+    "كورسات البرمجه للاطفال",
+    "تعليم البرمجة للاطفال",
+    "برنامج المخترع الصغير",
+    "روبوتكس للاطفال",
+    "برمجة وروبوتات",
+    "ذكاء اصطناعي للاطفال",
+    "أكاديمية جي اس ام مصر",
+  ],
+};
+
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
@@ -26,13 +59,19 @@ export async function generateMetadata({
 
   const titleStr = typeof course.title === "string" ? course.title : course.title.ar;
   const descStr = typeof course.description === "string" ? course.description : course.description.ar;
+  const keywords = courseKeywordsMap[course.slug] || [titleStr, "جي اس ام مصر", "دورات تدريبية"];
 
   return {
     title: `${titleStr} | جي اس ام مصر`,
-    description: descStr,
+    description: `${descStr} — احجز مقعدك الآن في أكاديمية جي اس ام مصر واستفد من خصومات هذا الشهر والتدريب العملي المعتمد.`,
+    keywords,
+    alternates: {
+      canonical: `/courses/${course.slug}`,
+    },
     openGraph: {
       title: `${titleStr} | جي اس ام مصر`,
       description: descStr,
+      url: `https://gsm-eg.com/courses/${course.slug}`,
       images: course.thumbnail ? [{ url: course.thumbnail }] : [],
     },
   };
@@ -80,8 +119,64 @@ export default async function CoursePage({ params }: PageProps) {
       ? course.oldPriceNumber - course.priceNumber
       : null;
 
+  const courseSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Course",
+        "@id": `https://gsm-eg.com/courses/${course.slug}#course`,
+        name: titleAr,
+        description: descAr,
+        provider: {
+          "@type": "EducationalOrganization",
+          name: "أكاديمية جي اس ام مصر الدولية",
+          url: "https://gsm-eg.com",
+          logo: "https://gsm-eg.com/gsmlogo.webp",
+        },
+        url: `https://gsm-eg.com/courses/${course.slug}`,
+        inLanguage: "ar",
+        educationalCredentialAwarded: "شهادة معتمدة من أكاديمية جي اس ام مصر",
+        offers: {
+          "@type": "Offer",
+          category: "Paid",
+          price: String(course.priceNumber || 5000),
+          priceCurrency: "EGP",
+          availability: "https://schema.org/InStock",
+          url: `https://gsm-eg.com/courses/${course.slug}`,
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "الرئيسية",
+            item: "https://gsm-eg.com",
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "الدورات التدريبية",
+            item: "https://gsm-eg.com/courses",
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: titleAr,
+            item: `https://gsm-eg.com/courses/${course.slug}`,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <main className="mx-auto max-w-7xl px-4 pb-20 pt-32">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(courseSchema) }}
+      />
       {/* Breadcrumb */}
       <nav className="mb-8 flex items-center gap-2 text-sm text-gray-500 font-medium" dir="rtl">
         <Link href="/" className="hover:text-[var(--gsm-blue)]">الرئيسية</Link>

@@ -26,12 +26,12 @@ export const staticCourses: Course[] = [
     id: "mobile-repair-course",
     slug: "mobile-repair-course",
     title: {
-      ar: "كورس صيانة الموبايل",
-      en: "Mobile Phone Repair Course",
+      ar: "كورس صيانة الموبايل الشامل",
+      en: "Comprehensive Mobile Phone Repair Course",
     },
     description: {
-      ar: "تعلم صيانة الهواتف الذكية عمليًا من البداية وحتى الاحتراف وتشخيص الأعطال بأحدث أجهزة القياس والمخططات.",
-      en: "Learn smartphone diagnostics and practical repair techniques from scratch using modern tools and schematics.",
+      ar: "تعلم صيانة الهواتف الذكية عمليًا من الصفر حتى الاحتراف: هاردوير وسوفت وير، تشخيص الأعطال بالمخططات، وصيانة الشاشات والبوردات.",
+      en: "Learn smartphone diagnostics, hardware & software repair techniques from scratch using modern tools and schematics.",
     },
     category: {
       ar: "صيانة وهندسة",
@@ -59,18 +59,18 @@ export const staticCourses: Course[] = [
     },
     oldPriceNumber: 7000,
     seatsLeft: 3,
-    longDescription: "تعلم صيانة الموبايل من البداية وحتي الإحتراف في كورس عملي مع أفضل مهندسين صيانه بالوطن العربي",
+    longDescription: "تعلم صيانة الموبايل من البداية وحتي الإحتراف في كورس عملي مع أفضل مهندسين صيانه بالوطن العربي: تشخيص الأعطال بالمخططات وفحص بوردات الآيفون والأندرويد بأحدث أجهزة القياس.",
   },
   {
     id: "electronics-course",
     slug: "electronics-course",
     title: {
-      ar: "كورس الإلكترونيات العملية",
-      en: "Practical Electronics Course",
+      ar: "كورس هندسة الإلكترونيات العملية",
+      en: "Practical Electronics Engineering Course",
     },
     description: {
-      ar: "دوائر، مكونات إلكترونية، تحليل البوردات، واستخدام أجهزة القياس وتتبع الأعطال بشكل عملي 100%.",
-      en: "Circuits, electronic components, board analysis, and hands-on multimeter diagnostics from scratch.",
+      ar: "تحليل الدوائر والمكونات الإلكترونية، فحص بوردات الأجهزة، وتتبع الأعطال بأجهزة القياس بشكل عملي 100% مع المهندس أحمد سمرة.",
+      en: "Circuits, electronic components, board analysis, and hands-on multimeter diagnostics from scratch with Eng. Ahmed Samra.",
     },
     category: {
       ar: "هندسة وإلكترونيات",
@@ -104,12 +104,12 @@ export const staticCourses: Course[] = [
     id: "little-inventor-course",
     slug: "little-inventor-course",
     title: {
-      ar: "كورس المخترع الصغير",
-      en: "Little Inventor (Coding & Robotics)",
+      ar: "كورس البرمجة والروبوتات للأطفال (المخترع الصغير)",
+      en: "Little Inventor (Kids Coding & Robotics)",
     },
     description: {
-      ar: "كورس يجمع بين البرمجة والإلكترونيات والروبوتات للأطفال في تجربة تعليمية ممتعة تساعدهم على بناء مشاريع ذكية.",
-      en: "An integrated program combining coding, electronics, and robotics for kids to build real smart projects.",
+      ar: "كورس متكامل يجمع بين تعليم البرمجة والروبوتات والإلكترونيات والذكاء الاصطناعي للأطفال في تجربة ممتعة لبناء مشاريع واختراعات حقيقية.",
+      en: "An integrated program combining coding, electronics, robotics, and AI for kids to build real smart projects.",
     },
     category: {
       ar: "أطفال وروبوتات",

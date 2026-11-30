@@ -29,17 +29,15 @@ export function Hero() {
             <h1 className="text-balance text-[2rem] font-bold leading-[1.2] tracking-tight text-gsm-navy sm:text-5xl lg:text-[3.2rem]">
               {locale === "ar" ? (
                 <>
-                  التدريب على{" "}
-                  <span className="text-gsm-blue">الإلكترونيات</span>
+                  كورسات صيانة الموبايل{" "}
                   <br />
-                  والصيانة والبرمجيات
+                  و<span className="text-gsm-blue">الإلكترونيات</span> وبرمجة الأطفال
                 </>
               ) : (
                 <>
-                  Training in{" "}
-                  <span className="text-gsm-blue">Electronics</span>
+                  Mobile Repair,{" "}
                   <br />
-                  Maintenance & Software
+                  <span className="text-gsm-blue">Electronics</span> & Kids Coding
                 </>
               )}
             </h1>
@@ -47,30 +45,24 @@ export function Hero() {
             <p className="mx-auto mt-5 max-w-xl text-pretty text-base leading-relaxed text-gsm-muted sm:text-lg lg:mx-0">
               {locale === "ar" ? (
                 <>
-                  نقدم برامج تدريبية{" "}
+                  أكاديمية جي اس ام مصر الرائدة في تقديم دورات تدريبية{" "}
                   <span className="font-semibold text-gsm-blue">
-                    عملية ومتخصصة
+                    عملية 100%
                   </span>{" "}
-                  في الإلكترونيات والبرمجيات وصيانة الموبايل، بالإضافة إلى قسم
-                  مخصص للأطفال لتعلم{" "}
+                  في صيانة الهواتف المحمولة هاردوير وسوفت وير، هندسة الإلكترونيات، بالإضافة إلى قسم
+                  مخصص لتعليم الأطفال{" "}
                   <span className="font-bold text-gsm-blue">
-                    البرمجة والروبوتات والذكاء الاصطناعي
+                    البرمجة والروبوتات والذكاء الاصطناعي (المخترع الصغير)
                   </span>{" "}
-                  بأسلوب تفاعلي حديث يعتمد على التطبيق العملي والمشاريع
-                  الحقيقية.
+                  بمعامل مجهزة وشهادات معتمدة وأونلاين بمتابعة فردية.
                 </>
               ) : (
                 <>
                   We provide{" "}
                   <span className="font-semibold text-gsm-blue">
-                    practical and specialized
+                    practical hands-on
                   </span>{" "}
-                  training programs in electronics, software, and mobile
-                  maintenance, along with a dedicated section for kids to learn{" "}
-                  <span className="font-bold text-gsm-blue">
-                    programming, robotics & AI
-                  </span>{" "}
-                  through modern interactive hands-on projects.
+                  training in mobile phone repair, electronics engineering, and coding & robotics for kids with accredited certificates and live online sessions.
                 </>
               )}
             </p>
