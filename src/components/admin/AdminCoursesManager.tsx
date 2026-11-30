@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -20,7 +20,10 @@ import {
   EyeOff,
   Coins,
   Clock,
+  Camera,
+  UploadCloud,
 } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 export interface CourseDbItem {
   id: string;
@@ -109,8 +112,72 @@ export function AdminCoursesManager() {
     };
   }, []);
 
+  // Image Upload State
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [imageUploading, setImageUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [showManualUrl, setShowManualUrl] = useState(false);
+
+  const uploadFile = async (file: File) => {
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError("حجم الصورة كبير جداً، يرجى اختيار صورة أقل من 5 ميجابايت");
+      return;
+    }
+
+    setImageUploading(true);
+    setUploadError(null);
+
+    const safeSlug = (form.slug || "course").replace(/[^a-zA-Z0-9-_]/g, "");
+    const ext = file.name.split(".").pop() || "webp";
+    const fileName = `courses/${safeSlug}-${Date.now()}.${ext}`;
+
+    try {
+      const { error } = await supabase.storage
+        .from("certificates")
+        .upload(fileName, file, {
+          upsert: true,
+          contentType: file.type || "image/jpeg",
+        });
+
+      if (error) {
+        console.error("Storage upload error:", error);
+        setUploadError("فشل رفع الصورة إلى الخادم: " + error.message);
+      } else {
+        const { data } = supabase.storage.from("certificates").getPublicUrl(fileName);
+        if (data?.publicUrl) {
+          setForm((prev) => ({ ...prev, thumbnail: data.publicUrl }));
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      setUploadError("حدث خطأ غير متوقع أثناء رفع الصورة");
+    } finally {
+      setImageUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      await uploadFile(file);
+    }
+  };
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file && file.type.startsWith("image/")) {
+      await uploadFile(file);
+    }
+  };
+
   const handleOpenAdd = () => {
     setEditingCourse(null);
+    setUploadError(null);
+    setShowManualUrl(false);
     setForm({
       title: "",
       slug: "",
@@ -127,6 +194,8 @@ export function AdminCoursesManager() {
 
   const handleOpenEdit = (c: CourseDbItem) => {
     setEditingCourse(c);
+    setUploadError(null);
+    setShowManualUrl(false);
     setForm({
       title: c.title || "",
       slug: c.slug || "",
@@ -678,18 +747,144 @@ export function AdminCoursesManager() {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">
-                  رابط صورة الكورس (Thumbnail URL)
-                </label>
+              {/* Course Image Upload with Drag & Drop and Preview */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-bold text-gray-700">
+                    صورة غلاف الكورس (Thumbnail)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowManualUrl(!showManualUrl)}
+                    className="text-xs text-[var(--gsm-blue)] hover:underline cursor-pointer"
+                  >
+                    {showManualUrl ? "إخفاء إدخال الرابط" : "إدخال رابط صورة يدوياً"}
+                  </button>
+                </div>
+
                 <input
-                  type="url"
-                  dir="ltr"
-                  value={form.thumbnail}
-                  onChange={(e) => setForm({ ...form, thumbnail: e.target.value })}
-                  placeholder="https://..."
-                  className="w-full rounded-xl border border-gray-300 p-3 text-sm outline-none focus:border-[var(--gsm-blue)] focus:ring-2 focus:ring-blue-100"
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/jpg"
+                  className="hidden"
+                  onChange={handleImageFileChange}
                 />
+
+                {uploadError && (
+                  <div className="p-3 bg-red-50 text-red-700 border border-red-200 rounded-xl text-xs flex items-center justify-between">
+                    <span className="flex items-center gap-1.5">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      {uploadError}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setUploadError(null)}
+                      className="text-red-500 hover:text-red-700 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+
+                {/* If image exists: preview with controls */}
+                {form.thumbnail ? (
+                  <div className="relative rounded-2xl border border-gray-200 bg-gray-50 p-3 overflow-hidden">
+                    <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-gray-900 border border-gray-200 shadow-inner group">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={form.thumbnail}
+                        alt="Course Thumbnail"
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={imageUploading}
+                          className="px-4 py-2 bg-white text-gray-800 rounded-xl text-xs font-bold shadow-md hover:bg-gray-100 transition flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Camera className="w-4 h-4 text-[var(--gsm-blue)]" />
+                          <span>تغيير الصورة</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setForm((prev) => ({ ...prev, thumbnail: "" }))}
+                          className="px-4 py-2 bg-red-600 text-white rounded-xl text-xs font-bold shadow-md hover:bg-red-700 transition flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          <span>حذف الصورة</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-2.5 flex items-center justify-between text-xs text-gray-500">
+                      <span className="flex items-center gap-1 text-emerald-600 font-medium">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        تم تعيين صورة الكورس بنجاح
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={imageUploading}
+                        className="text-[var(--gsm-blue)] font-bold hover:underline cursor-pointer"
+                      >
+                        {imageUploading ? "جارٍ الرفع..." : "استبدال بصورة أخرى"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  /* No image: Drag & Drop / Click to Upload Box */
+                  <div
+                    onClick={() => !imageUploading && fileInputRef.current?.click()}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDragging(true);
+                    }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={handleDrop}
+                    className={`relative border-2 border-dashed rounded-2xl p-6 text-center transition-all cursor-pointer select-none ${
+                      isDragging
+                        ? "border-[var(--gsm-blue)] bg-blue-50/60 scale-[0.99]"
+                        : "border-gray-300 hover:border-[var(--gsm-blue)] bg-gray-50/50 hover:bg-blue-50/30"
+                    }`}
+                  >
+                    {imageUploading ? (
+                      <div className="py-4 flex flex-col items-center justify-center gap-2">
+                        <RefreshCw className="w-8 h-8 text-[var(--gsm-blue)] animate-spin" />
+                        <p className="text-sm font-bold text-gray-700">جارٍ رفع الصورة إلى الخادم السحابي...</p>
+                        <p className="text-xs text-gray-400">يرجى الانتظار ثوانٍ معدودة</p>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center gap-2 py-2">
+                        <div className="w-12 h-12 rounded-full bg-blue-100/80 text-[var(--gsm-blue)] flex items-center justify-center shadow-sm">
+                          <UploadCloud className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-gray-800">
+                            اضغط هنا لاختيار صورة الكورس من جهازك
+                          </p>
+                          <p className="text-xs text-gray-500 mt-1">
+                            أو اسحب الصورة وأفلتها هنا مباشرة (PNG, JPG, WEBP حتى 5MB)
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Collapsible Manual URL input */}
+                {showManualUrl && (
+                  <div className="pt-1">
+                    <input
+                      type="url"
+                      dir="ltr"
+                      value={form.thumbnail}
+                      onChange={(e) => setForm({ ...form, thumbnail: e.target.value })}
+                      placeholder="https://... رابط صورة خارجي مباشر"
+                      className="w-full rounded-xl border border-gray-300 p-2.5 text-xs outline-none focus:border-[var(--gsm-blue)] focus:ring-2 focus:ring-blue-100"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="pt-2">
