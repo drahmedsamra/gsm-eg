@@ -21,6 +21,7 @@ export interface LeadItem {
   course?: string;
   branch?: string;
   message?: string;
+  source?: "contact_form" | "offers_alert" | "db";
 }
 
 export function AdminLeadsManager() {
@@ -33,7 +34,7 @@ export function AdminLeadsManager() {
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/leads");
+      const res = await fetch("/api/admin/leads", { cache: "no-store" });
       const data = await res.json();
       if (res.ok && data.success) {
         setLeads(data.leads || []);
@@ -49,7 +50,7 @@ export function AdminLeadsManager() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/admin/leads")
+    fetch("/api/admin/leads", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (!active) return;
@@ -75,7 +76,9 @@ export function AdminLeadsManager() {
     if (!confirm("هل أنت متأكد من حذف هذا الطلب؟")) return;
     setDeletingId(id);
     try {
-      const res = await fetch(`/api/admin/leads?id=${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/admin/leads?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
       const data = await res.json();
       if (res.ok && data.success) {
         setLeads((prev) => prev.filter((l) => l.id !== id));
@@ -104,7 +107,9 @@ export function AdminLeadsManager() {
     const q = searchQuery.toLowerCase().trim();
     return (
       (l.full_name && l.full_name.toLowerCase().includes(q)) ||
-      (l.phone && l.phone.includes(q))
+      (l.phone && l.phone.includes(q)) ||
+      (l.course && l.course.toLowerCase().includes(q)) ||
+      (l.branch && l.branch.toLowerCase().includes(q))
     );
   });
 
@@ -116,9 +121,12 @@ export function AdminLeadsManager() {
           <h2 className="text-xl font-black text-[var(--gsm-navy)] flex items-center gap-2">
             <Users className="h-5 w-5 text-emerald-600" />
             <span>طلبات الحجز واستفسارات العملاء (Leads)</span>
+            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-black text-emerald-800">
+              {leads.length}
+            </span>
           </h2>
           <p className="text-xs text-gray-500 mt-1">
-            سجل الطلاب والعملاء الذين ملأوا استمارة التواصل في الموقع مع إمكانية الاتصال أو مراسلتهم واتساب فورياً
+            سجل الطلاب والعملاء من جميع نماذج التواصل والعروض في الموقع مع إمكانية الاتصال أو مراسلتهم واتساب فورياً
           </p>
         </div>
 
@@ -167,7 +175,7 @@ export function AdminLeadsManager() {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="ابحث بالاسم أو رقم الهاتف..."
+          placeholder="ابحث بالاسم، رقم الهاتف، الكورس، أو الفرع..."
           className="w-full rounded-2xl border border-gray-300 py-3 pr-12 pl-10 text-sm font-medium outline-none transition focus:border-[var(--gsm-blue)] focus:ring-2 focus:ring-blue-100"
         />
         {searchQuery && (
@@ -196,13 +204,13 @@ export function AdminLeadsManager() {
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm">
           <table className="w-full text-right text-sm">
             <thead className="bg-gray-50 text-xs font-bold text-gray-600 border-b border-gray-200">
               <tr>
-                <th className="py-3.5 px-4">اسم العميل</th>
+                <th className="py-3.5 px-4">العميل والتفاصيل</th>
                 <th className="py-3.5 px-4">رقم الهاتف</th>
-                <th className="py-3.5 px-4">تاريخ الطلب</th>
+                <th className="py-3.5 px-4">التاريخ</th>
                 <th className="py-3.5 px-4 text-center">تواصل سريع</th>
                 <th className="py-3.5 px-4 text-center">حذف</th>
               </tr>
@@ -210,27 +218,53 @@ export function AdminLeadsManager() {
             <tbody className="divide-y divide-gray-100 font-medium">
               {filteredLeads.map((lead) => {
                 const cleanPhone = getCleanPhone(lead.phone);
+                const coursePart = lead.course ? ` (${lead.course})` : "";
                 const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                  `مرحباً ${lead.full_name}، نتواصل معك من أكاديمية جي اس ام مصر بخصوص استفسارك عن دوراتنا التدريبية.`
+                  `مرحباً ${lead.full_name}، نتواصل معك من أكاديمية جي اس ام مصر بخصوص استفسارك${coursePart}.`
                 )}`;
 
                 return (
                   <tr key={lead.id} className="hover:bg-emerald-50/20 transition-colors">
-                    <td className="py-3.5 px-4 font-bold text-gray-900">
-                      {lead.full_name}
+                    <td className="py-3.5 px-4">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-gray-900">{lead.full_name}</span>
+                        {lead.source === "offers_alert" ? (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                            صفحة العروض
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[var(--gsm-blue)]">
+                            نموذج الحجز
+                          </span>
+                        )}
+                      </div>
+
+                      {(lead.course || lead.branch) && (
+                        <div className="mt-1 flex flex-wrap gap-2 text-xs text-gray-600">
+                          {lead.course && <span className="font-bold text-[var(--gsm-navy)]">📚 {lead.course}</span>}
+                          {lead.branch && <span className="text-gray-500">📍 {lead.branch}</span>}
+                        </div>
+                      )}
+
+                      {lead.message && (
+                        <p className="mt-1 text-xs text-gray-500 bg-gray-50 rounded-lg px-2 py-1 max-w-md">
+                          💬 {lead.message}
+                        </p>
+                      )}
                     </td>
 
                     <td className="py-3.5 px-4 font-mono font-bold text-xs text-gray-700" dir="ltr">
                       {lead.phone}
                     </td>
 
-                    <td className="py-3.5 px-4 text-xs text-gray-500 font-mono">
-                      {lead.created_at ? new Date(lead.created_at).toLocaleDateString("ar-EG") : "-"}
+                    <td className="py-3.5 px-4 text-xs text-gray-500 font-mono whitespace-nowrap">
+                      {lead.created_at
+                        ? new Date(lead.created_at).toLocaleDateString("ar-EG")
+                        : "-"}
                     </td>
 
                     <td className="py-3.5 px-4 text-center">
                       <div className="flex items-center justify-center gap-2">
-                        {/* WhatsApp Button */}
                         <a
                           href={waUrl}
                           target="_blank"
@@ -242,7 +276,6 @@ export function AdminLeadsManager() {
                           <span>واتساب</span>
                         </a>
 
-                        {/* Call Button */}
                         <a
                           href={`tel:${lead.phone}`}
                           className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-100 transition shadow-2xs"

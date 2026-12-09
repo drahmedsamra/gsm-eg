@@ -5,7 +5,7 @@ import { useState } from "react";
 import { FadeIn } from "@/components/FadeIn";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
-import { courses } from "@/data/courses";
+import { courses as defaultCourses, type Course } from "@/data/courses";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { t as pick } from "@/lib/i18n/types";
 import { cn } from "@/lib/utils";
@@ -48,8 +48,9 @@ const branches = [
   },
 ];
 
-export function ContactForm() {
+export function ContactForm({ initialCourses }: { initialCourses?: Course[] }) {
   const { locale, t } = useLocale();
+  const displayCourses = initialCourses && initialCourses.length > 0 ? initialCourses : defaultCourses;
 
   const [loading, setLoading] = useState(false);
 
@@ -256,7 +257,7 @@ Branch: ${String(data.branch || "")}
                   {t("formSelectCourse")}
                 </option>
 
-                {courses.map((course) => (
+                {displayCourses.map((course) => (
                   <option
                     key={course.id}
                     value={pick(

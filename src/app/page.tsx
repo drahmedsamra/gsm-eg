@@ -38,7 +38,7 @@ export default async function Home() {
         <VideoCarousel />
         <Gallery />
         <FAQ />
-        <ContactForm />
+        <ContactForm initialCourses={courses} />
         <WhatsAppCTA />
       </main>
 

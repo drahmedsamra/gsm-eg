@@ -1,18 +1,12 @@
 import { NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { getAllMergedLeads, deleteAnyLead } from "@/lib/leadsStore";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const { data, error } = await supabase
-      .from("leads")
-      .select("*")
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 400 });
-    }
-
-    return NextResponse.json({ success: true, leads: data || [] });
+    const leads = await getAllMergedLeads();
+    return NextResponse.json({ success: true, leads });
   } catch (err) {
     console.error("GET leads error:", err);
     return NextResponse.json({ success: false, error: "فشل جلب طلبات الحجز" }, { status: 500 });
@@ -28,10 +22,9 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ success: false, error: "معرف الطلب غير محدد" }, { status: 400 });
     }
 
-    const { error } = await supabase.from("leads").delete().eq("id", id);
-
-    if (error) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+    const res = await deleteAnyLead(id);
+    if (!res.ok) {
+      return NextResponse.json({ success: false, error: res.error || "فشل حذف الطلب" }, { status: 400 });
     }
 
     return NextResponse.json({ success: true });
