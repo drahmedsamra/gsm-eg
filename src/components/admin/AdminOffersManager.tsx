@@ -32,12 +32,112 @@ import {
 } from "@/lib/offersStore";
 import type { CourseDbItem } from "@/components/admin/AdminCoursesManager";
 
-function toLocalDatetimeInput(iso?: string | null): string {
+function toDatePart(iso?: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function toTimePart(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function DateTimeControl({
+  value,
+  onChange,
+  compact = false,
+}: {
+  value?: string | null;
+  onChange: (nextIso: string | null) => void;
+  compact?: boolean;
+}) {
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNowMs(Date.now());
+  }, [value]);
+
+  const datePart = toDatePart(value);
+  const timePart = toTimePart(value);
+  const parsedTime = value ? new Date(value).getTime() : NaN;
+  const hasValidValue = Boolean(value && !Number.isNaN(parsedTime));
+  const isExpired = Boolean(hasValidValue && nowMs !== null && parsedTime <= nowMs);
+
+  const handleDateChange = (nextDate: string) => {
+    if (!nextDate) {
+      onChange(null);
+      return;
+    }
+    const time = timePart || "23:59";
+    const combined = new Date(`${nextDate}T${time}:00`);
+    if (!Number.isNaN(combined.getTime())) {
+      onChange(combined.toISOString());
+    }
+  };
+
+  const handleTimeChange = (nextTime: string) => {
+    if (!datePart) {
+      // If user picks time first, default date to today
+      const today = toDatePart(new Date().toISOString());
+      const combined = new Date(`${today}T${nextTime || "23:59"}:00`);
+      if (!Number.isNaN(combined.getTime())) {
+        onChange(combined.toISOString());
+      }
+      return;
+    }
+    const combined = new Date(`${datePart}T${nextTime || "23:59"}:00`);
+    if (!Number.isNaN(combined.getTime())) {
+      onChange(combined.toISOString());
+    }
+  };
+
+  return (
+    <div className="space-y-1">
+      <div className={`grid grid-cols-2 gap-1.5`} dir="ltr">
+        <input
+          type="date"
+          value={datePart}
+          onChange={(e) => handleDateChange(e.target.value)}
+          className={`w-full rounded-xl border border-gray-300 bg-white outline-none focus:border-[var(--gsm-blue)] ${
+            compact ? "p-1.5 text-xs" : "p-2.5 text-sm"
+          }`}
+        />
+        <input
+          type="time"
+          value={timePart}
+          onChange={(e) => handleTimeChange(e.target.value)}
+          className={`w-full rounded-xl border border-gray-300 bg-white outline-none focus:border-[var(--gsm-blue)] ${
+            compact ? "p-1.5 text-xs" : "p-2.5 text-sm"
+          }`}
+        />
+      </div>
+
+      {hasValidValue ? (
+        isExpired ? (
+          <p className="text-[10px] font-bold text-red-600">
+            ⚠️ هذا التوقيت قد انتهى — لن يظهر العداد حتى تختار وقتاً في المستقبل
+          </p>
+        ) : (
+          <p className="text-[10px] font-bold text-emerald-700">
+            ✓ المؤقت مفعّل حتى{" "}
+            {new Date(parsedTime).toLocaleString("ar-EG", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}
+          </p>
+        )
+      ) : (
+        <p className="text-[10px] text-gray-400">اختر التاريخ والوقت لتشغيل المؤقت</p>
+      )}
+    </div>
+  );
 }
 
 export function AdminOffersManager() {
@@ -510,17 +610,14 @@ export function AdminOffersManager() {
                 <label className="block text-xs font-bold text-gray-700 mb-1">
                   تاريخ وساعة انتهاء العرض
                 </label>
-                <input
-                  type="datetime-local"
-                  dir="ltr"
-                  value={toLocalDatetimeInput(settings.endsAt)}
-                  onChange={(e) =>
+                <DateTimeControl
+                  value={settings.endsAt}
+                  onChange={(nextIso) =>
                     setSettings((prev) => ({
                       ...prev,
-                      endsAt: e.target.value ? new Date(e.target.value).toISOString() : null,
+                      endsAt: nextIso,
                     }))
                   }
-                  className="w-full rounded-xl border border-gray-300 p-2.5 text-sm outline-none focus:border-[var(--gsm-blue)]"
                 />
               </div>
 
@@ -876,22 +973,16 @@ export function AdminOffersManager() {
                             <label className="block text-[11px] font-bold text-gray-600 mb-1">
                               وقت انتهاء مخصص للكورس (اختياري)
                             </label>
-                            <input
-                              type="datetime-local"
-                              dir="ltr"
-                              value={toLocalDatetimeInput(existing?.endsAt)}
-                              onChange={(e) =>
+                            <DateTimeControl
+                              compact
+                              value={existing?.endsAt}
+                              onChange={(nextIso) =>
                                 updateCourseOffer(
                                   course.slug,
-                                  {
-                                    endsAt: e.target.value
-                                      ? new Date(e.target.value).toISOString()
-                                      : null,
-                                  },
+                                  { endsAt: nextIso },
                                   course.price
                                 )
                               }
-                              className="w-full rounded-xl border border-gray-300 bg-white p-2 text-xs"
                             />
                             <div className="mt-1 flex flex-wrap gap-1">
                               <button

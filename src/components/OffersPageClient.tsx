@@ -26,6 +26,7 @@ import { siteConfig } from "@/data/site";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { t as pick } from "@/lib/i18n/types";
 import { MediaImage } from "@/components/ui/MediaImage";
+import { OfferCountdown } from "@/components/OfferCountdown";
 
 interface OffersPageClientProps {
   initialSettings: OffersSettings;
@@ -205,6 +206,25 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
         )
       : 35;
 
+  const [nowMs, setNowMs] = useState<number>(0);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNowMs(Date.now());
+  }, []);
+
+  // Use global endsAt, or fall back to earliest future active course offer deadline
+  const heroEndsAt = useMemo(() => {
+    if (settings.endsAt && (nowMs === 0 || new Date(settings.endsAt).getTime() > nowMs)) {
+      return settings.endsAt;
+    }
+    const candidates = (settings.courseOffers || [])
+      .filter((c) => c.enabled && c.endsAt && (nowMs === 0 || new Date(c.endsAt).getTime() > nowMs))
+      .map((c) => c.endsAt as string)
+      .sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
+    return candidates[0] || settings.endsAt || null;
+  }, [settings.endsAt, settings.courseOffers, nowMs]);
+
   return (
     <main className="min-h-screen bg-[#f5f7fb] pb-24 pt-24 sm:pt-28" dir={isAr ? "rtl" : "ltr"}>
       {/* 1. HERO SECTION */}
@@ -271,12 +291,12 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
                   }`}
                 >
                   {(settings.offerMode === "timed" || settings.offerMode === "both") &&
-                    settings.endsAt && (
+                    heroEndsAt && (
                       <div className="flex flex-col gap-2">
                         <span className="text-xs font-bold text-amber-200">
                           {isAr ? "⏳ ينتهي هذا العرض السريع خلال:" : "⏳ This flash offer ends in:"}
                         </span>
-                        <CountdownBox endsAt={settings.endsAt} isAr={isAr} />
+                        <CountdownBox endsAt={heroEndsAt} isAr={isAr} />
                       </div>
                     )}
 
@@ -588,6 +608,12 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
                             ? `متبقي ${resolved.seatsRemaining} ${resolved.seatsRemaining === 1 ? "طالب واحد فقط" : resolved.seatsRemaining === 2 ? "طالبين فقط" : resolved.seatsRemaining <= 10 ? "طلاب فقط" : "طالب"} في هذه الدفعة`
                             : `Only ${resolved.seatsRemaining} seats left`}
                         </span>
+                      </div>
+                    )}
+
+                    {resolved.endsAt && (
+                      <div className="mt-3 pt-2.5 border-t border-black/5">
+                        <OfferCountdown endsAt={resolved.endsAt} compact />
                       </div>
                     )}
 
