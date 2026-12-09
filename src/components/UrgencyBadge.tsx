@@ -4,12 +4,16 @@ import { Flame } from "lucide-react";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 type UrgencyBadgeProps = {
-  seatsLeft?: number;
+  seatsLeft?: number | null;
   className?: string;
 };
 
-export function UrgencyBadge({ seatsLeft = 3, className = "" }: UrgencyBadgeProps) {
+export function UrgencyBadge({ seatsLeft, className = "" }: UrgencyBadgeProps) {
   const { locale } = useLocale();
+
+  if (!seatsLeft || seatsLeft <= 0) {
+    return null;
+  }
 
   return (
     <div
@@ -25,10 +29,9 @@ export function UrgencyBadge({ seatsLeft = 3, className = "" }: UrgencyBadgeProp
 
       <span>
         {locale === "ar"
-          ? `متبقي ${seatsLeft} مقاعد فقط في دفعة هذا الشهر!`
-          : `Only ${seatsLeft} seats left this batch!`}
+          ? `متبقي ${seatsLeft} ${seatsLeft === 1 ? "طالب واحد فقط" : seatsLeft === 2 ? "طالبين فقط" : seatsLeft <= 10 ? "طلاب فقط" : "طالب"} في هذه الدفعة!`
+          : `Only ${seatsLeft} seats left in this batch!`}
       </span>
     </div>
   );
 }
-

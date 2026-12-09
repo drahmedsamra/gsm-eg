@@ -5,6 +5,8 @@ import Image from "next/image";
 import { ArrowLeft, ArrowRight, MessageCircle } from "lucide-react";
 import type { Course } from "@/data/courses";
 import { getCourseWhatsAppUrl } from "@/data/courses";
+import type { OffersSettings } from "@/lib/offersStore";
+import { resolveCourseOffer } from "@/lib/offerResolver";
 import { MediaImage } from "@/components/ui/MediaImage";
 import { UrgencyBadge } from "@/components/UrgencyBadge";
 import { OfferCountdown } from "@/components/OfferCountdown";
@@ -20,38 +22,48 @@ const accentMap = {
 
 type CourseCardProps = {
   course: Course;
+  offersSettings?: OffersSettings | null;
 };
 
-export function CourseCard({ course }: CourseCardProps) {
+export function CourseCard({ course, offersSettings }: CourseCardProps) {
   const { locale, t } = useLocale();
   const title = pick(locale, course.title);
   const isAr = locale === "ar";
 
+  const resolved = resolveCourseOffer(course, offersSettings);
+
+  const effectivePriceLabel = isAr
+    ? `${resolved.effectivePrice} جنيه`
+    : `EGP ${resolved.effectivePrice}`;
+  const crossedOutPriceLabel = resolved.crossedOutPrice
+    ? isAr
+      ? `${resolved.crossedOutPrice} جنيه`
+      : `EGP ${resolved.crossedOutPrice}`
+    : undefined;
+
   const waUrl = getCourseWhatsAppUrl({
     title,
-    price: pick(locale, course.price),
-    oldPrice: course.oldPrice ? pick(locale, course.oldPrice) : undefined,
+    price: effectivePriceLabel,
+    oldPrice: crossedOutPriceLabel,
     locale,
   });
 
   const handleWhatsAppClick = () => {
-    if (typeof window !== "undefined" && (window as unknown as { fbq?: (...args: unknown[]) => void }).fbq) {
+    if (
+      typeof window !== "undefined" &&
+      (window as unknown as { fbq?: (...args: unknown[]) => void }).fbq
+    ) {
       (window as unknown as { fbq: (...args: unknown[]) => void }).fbq(
         "track",
         "Lead",
         {
           content_name: title,
-          value: course.priceNumber,
+          value: resolved.effectivePrice,
           currency: "EGP",
         }
       );
     }
   };
-
-  const savings =
-    course.oldPriceNumber && course.priceNumber
-      ? course.oldPriceNumber - course.priceNumber
-      : null;
 
   return (
     <article
@@ -88,27 +100,29 @@ export function CourseCard({ course }: CourseCardProps) {
           {pick(locale, course.category)}
         </span>
 
-        {/* Discount Badge */}
-        {course.oldPrice && (
+        {/* Controlled Discount Badge */}
+        {resolved.hasDiscountOffer && resolved.badgeText && (
           <span className="absolute top-3 start-3 rounded-full bg-red-600 px-3 py-1 text-xs font-black text-white shadow-lg shadow-red-500/40">
-            {isAr ? "🔥 خصم خاص" : "Special Offer"}
+            {resolved.badgeText}
           </span>
         )}
 
-        {/* Savings Tag */}
-        {savings && savings > 0 && (
+        {/* Controlled Savings Tag */}
+        {resolved.hasDiscountOffer && resolved.savings && resolved.savings > 0 && (
           <span className="absolute top-3 end-3 rounded-full bg-[var(--gsm-navy)]/90 backdrop-blur-xs px-2.5 py-1 text-[11px] font-black text-white shadow-xs border border-white/20">
-            {isAr ? `وفر ${savings} جنيه` : `Save EGP ${savings}`}
+            {isAr ? `وفر ${resolved.savings} جنيه` : `Save EGP ${resolved.savings}`}
           </span>
         )}
       </div>
 
       {/* Content Area */}
       <div className="flex flex-1 flex-col p-6">
-        {/* Urgency Badge */}
-        <div className="mb-3">
-          <UrgencyBadge seatsLeft={course.seatsLeft || 3} />
-        </div>
+        {/* Admin-controlled Remaining Seats Badge */}
+        {resolved.seatsRemaining && resolved.seatsRemaining > 0 && (
+          <div className="mb-3">
+            <UrgencyBadge seatsLeft={resolved.seatsRemaining} />
+          </div>
+        )}
 
         <Link href={`/courses/${course.slug}`}>
           <h3 className="text-xl font-bold text-gsm-navy hover:text-[var(--gsm-blue)] transition">
@@ -120,21 +134,26 @@ export function CourseCard({ course }: CourseCardProps) {
           {pick(locale, course.description)}
         </p>
 
-        {/* Price & Offer Timer */}
+        {/* Price & Controlled Offer Timer */}
         <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-black text-gsm-red">
-              {pick(locale, course.price)}
+            <span
+              className={cn(
+                "text-2xl font-black",
+                resolved.hasDiscountOffer ? "text-gsm-red" : "text-gsm-navy"
+              )}
+            >
+              {effectivePriceLabel}
             </span>
 
-            {course.oldPrice && (
+            {crossedOutPriceLabel && (
               <span className="text-sm text-gsm-muted line-through font-semibold">
-                {pick(locale, course.oldPrice)}
+                {crossedOutPriceLabel}
               </span>
             )}
           </div>
 
-          {course.oldPrice && <OfferCountdown compact />}
+          {resolved.endsAt && <OfferCountdown endsAt={resolved.endsAt} compact />}
         </div>
 
         {/* Metadata */}
@@ -156,17 +175,30 @@ export function CourseCard({ course }: CourseCardProps) {
           </div>
         </dl>
 
-        {/* Actions: Conversion WhatsApp Booking & Details Link */}
+        {/* Actions */}
         <div className="mt-5 grid grid-cols-2 gap-2">
           <a
             href={waUrl}
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleWhatsAppClick}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--gsm-blue)] px-3 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[var(--gsm-navy)] hover:scale-[1.02] cursor-pointer"
+            className={cn(
+              "inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold text-white shadow-xs transition hover:scale-[1.02] cursor-pointer",
+              resolved.hasDiscountOffer
+                ? "bg-[var(--gsm-red)] hover:opacity-95"
+                : "bg-[var(--gsm-blue)] hover:bg-[var(--gsm-navy)]"
+            )}
           >
             <MessageCircle className="h-4 w-4" />
-            <span>{isAr ? "احجز بالخصم" : "Book Offer"}</span>
+            <span>
+              {resolved.hasDiscountOffer
+                ? isAr
+                  ? "احجز بالخصم"
+                  : "Book Offer"
+                : isAr
+                  ? "احجز مقعدك"
+                  : "Book Now"}
+            </span>
           </a>
 
           <Link

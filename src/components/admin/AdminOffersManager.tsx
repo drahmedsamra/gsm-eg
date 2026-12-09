@@ -130,8 +130,9 @@ export function AdminOffersManager() {
           courseSlug: slug,
           enabled: false,
           offerPrice: Math.round((defaultPrice * 0.85) / 50) * 50,
-          badgeText: "عرض فلاش",
-          seatsRemaining: 5,
+          badgeText: "🔥 خصم خاص",
+          showSeatsBadge: false,
+          seatsRemaining: null,
           ...patch,
         });
       }
@@ -467,7 +468,19 @@ export function AdminOffersManager() {
                   }
                   className="h-4 w-4 rounded accent-[var(--gsm-red)] cursor-pointer"
                 />
-                <span>إظهار شريط تنبيه العروض أعلى الصفحة الرئيسية عند تفعيل العرض</span>
+                <span>إظهار شريط تنبيه العروض أعلى قسم الكورسات عند تفعيل العرض</span>
+              </label>
+
+              <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-gray-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(settings.showGlobalSeatsBar)}
+                  onChange={(e) =>
+                    setSettings((prev) => ({ ...prev, showGlobalSeatsBar: e.target.checked }))
+                  }
+                  className="h-4 w-4 rounded accent-[var(--gsm-blue)] cursor-pointer"
+                />
+                <span>إظهار شريط المقاعد العام في هيرو صفحة /offers</span>
               </label>
             </div>
           </div>
@@ -580,6 +593,13 @@ export function AdminOffersManager() {
                 className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-100 cursor-pointer"
               >
                 عرض 3 أيام
+              </button>
+              <button
+                type="button"
+                onClick={() => setSettings((prev) => ({ ...prev, endsAt: null }))}
+                className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-bold text-gray-600 hover:bg-gray-100 cursor-pointer"
+              >
+                ✕ بدون عدّاد زمني
               </button>
             </div>
           </div>
@@ -696,16 +716,16 @@ export function AdminOffersManager() {
             </div>
           </div>
 
-          {/* Per-Course Flash Offer Prices */}
+          {/* Per-Course Flash Offer Prices & Remaining Student Seats */}
           <div className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 className="text-base font-black text-[var(--gsm-navy)] flex items-center gap-2">
                   <Users className="h-4 w-4 text-[var(--gsm-blue)]" />
-                  <span>تحديد خصومات العروض لكل كورس</span>
+                  <span>التحكم في العروض وعدد الطلاب المتبقين لكل كورس</span>
                 </h3>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  حدّد سعر العرض المؤقت لكل كورس هنا دون الحاجة لتعديل السعر الرسمي الأساسي في صفحة الكورسات.
+                  تتحكم هنا في كل ما يظهر على كروت الكورسات في الصفحة الرئيسية و/courses و/offers — لا تظهر أي أرقام عشوائية إلا ما تحدده بنفسك.
                 </p>
               </div>
             </div>
@@ -717,6 +737,8 @@ export function AdminOffersManager() {
                 {courses.map((course) => {
                   const existing = courseOfferMap.get(course.slug);
                   const enabled = existing?.enabled || false;
+                  const showSeatsBadge = Boolean(existing?.showSeatsBadge);
+                  const seatsRemaining = existing?.seatsRemaining ?? "";
                   const offerPrice =
                     existing?.offerPrice ?? Math.round((course.price * 0.85) / 50) * 50;
                   const pct =
@@ -727,43 +749,98 @@ export function AdminOffersManager() {
                   return (
                     <div
                       key={course.id}
-                      className={`rounded-2xl border p-4 transition ${
-                        enabled ? "border-red-200 bg-red-50/40" : "border-gray-200 bg-gray-50/50"
+                      className={`rounded-2xl border p-4 transition space-y-3 ${
+                        enabled || showSeatsBadge
+                          ? "border-blue-200 bg-blue-50/25"
+                          : "border-gray-200 bg-gray-50/50"
                       }`}
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <label className="flex items-center gap-2.5 cursor-pointer">
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div>
+                          <span className="font-black text-sm text-[var(--gsm-navy)]">
+                            {course.title}
+                          </span>
+                          <span className="ms-2 text-xs font-bold text-gray-500">
+                            (السعر الرسمي: {course.price} ج.م)
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-4">
+                          <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-bold text-gray-800">
+                            <input
+                              type="checkbox"
+                              checked={enabled}
+                              onChange={(e) =>
+                                updateCourseOffer(
+                                  course.slug,
+                                  { enabled: e.target.checked, offerPrice },
+                                  course.price
+                                )
+                              }
+                              className="h-4 w-4 rounded accent-[var(--gsm-red)] cursor-pointer"
+                            />
+                            <span>🔥 تفعيل عرض خصم</span>
+                          </label>
+
+                          <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-bold text-gray-800">
+                            <input
+                              type="checkbox"
+                              checked={showSeatsBadge}
+                              onChange={(e) =>
+                                updateCourseOffer(
+                                  course.slug,
+                                  {
+                                    showSeatsBadge: e.target.checked,
+                                    seatsRemaining:
+                                      e.target.checked && !existing?.seatsRemaining
+                                        ? 3
+                                        : existing?.seatsRemaining ?? null,
+                                  },
+                                  course.price
+                                )
+                              }
+                              className="h-4 w-4 rounded accent-[var(--gsm-blue)] cursor-pointer"
+                            />
+                            <span>👥 إظهار عدد الطلاب المتبقين</span>
+                          </label>
+
+                          {enabled && pct > 0 && (
+                            <span className="rounded-lg bg-red-100 px-2.5 py-1 text-xs font-black text-red-700">
+                              خصم {pct}% (توفير {course.price - offerPrice} ج.م)
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {showSeatsBadge && (
+                        <div className="rounded-xl border border-blue-100 bg-white p-3 flex flex-wrap items-center gap-3">
+                          <label className="text-xs font-bold text-[var(--gsm-navy)]">
+                            عدد الطلاب / المقاعد المتبقية الفعلي الآن:
+                          </label>
                           <input
-                            type="checkbox"
-                            checked={enabled}
+                            type="number"
+                            min={1}
+                            value={seatsRemaining}
                             onChange={(e) =>
                               updateCourseOffer(
                                 course.slug,
-                                { enabled: e.target.checked, offerPrice },
+                                {
+                                  seatsRemaining: e.target.value ? Number(e.target.value) : null,
+                                },
                                 course.price
                               )
                             }
-                            className="h-4 w-4 rounded accent-[var(--gsm-red)] cursor-pointer"
+                            placeholder="مثال: 3"
+                            className="w-28 rounded-lg border border-gray-300 bg-white p-1.5 text-sm font-black text-[var(--gsm-blue)] text-center"
                           />
-                          <div>
-                            <span className="font-black text-sm text-[var(--gsm-navy)]">
-                              {course.title}
-                            </span>
-                            <span className="ms-2 text-xs font-bold text-gray-500">
-                              (السعر الرسمي: {course.price} ج.م)
-                            </span>
-                          </div>
-                        </label>
-
-                        {enabled && pct > 0 && (
-                          <span className="self-start sm:self-auto rounded-lg bg-red-100 px-2.5 py-1 text-xs font-black text-red-700">
-                            خصم {pct}% (توفير {course.price - offerPrice} ج.م)
+                          <span className="text-[11px] text-gray-500">
+                            سيظهر على كارت الكورس: &quot;متبقي {seatsRemaining || "..."} طلاب فقط في هذه الدفعة!&quot;
                           </span>
-                        )}
-                      </div>
+                        </div>
+                      )}
 
                       {enabled && (
-                        <div className="mt-3 grid grid-cols-1 sm:grid-cols-4 gap-3 pt-3 border-t border-red-200/50">
+                        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-3 border-t border-gray-200/70">
                           <div>
                             <label className="block text-[11px] font-bold text-gray-600 mb-1">
                               سعر العرض المؤقت (ج.م)
@@ -784,11 +861,11 @@ export function AdminOffersManager() {
 
                           <div>
                             <label className="block text-[11px] font-bold text-gray-600 mb-1">
-                              نص الشارة (مثال: عرض الـ 24 ساعة)
+                              نص الشارة (مثال: 🔥 خصم خاص)
                             </label>
                             <input
                               type="text"
-                              value={existing?.badgeText ?? "عرض فلاش"}
+                              value={existing?.badgeText ?? "🔥 خصم خاص"}
                               onChange={(e) =>
                                 updateCourseOffer(
                                   course.slug,
@@ -802,20 +879,24 @@ export function AdminOffersManager() {
 
                           <div>
                             <label className="block text-[11px] font-bold text-gray-600 mb-1">
-                              المقاعد المتبقية بالعرض
+                              وقت انتهاء مخصص للكورس (اختياري)
                             </label>
                             <input
-                              type="number"
-                              min={1}
-                              value={existing?.seatsRemaining ?? 4}
+                              type="datetime-local"
+                              dir="ltr"
+                              value={toLocalDatetimeInput(existing?.endsAt)}
                               onChange={(e) =>
                                 updateCourseOffer(
                                   course.slug,
-                                  { seatsRemaining: Number(e.target.value) || 1 },
+                                  {
+                                    endsAt: e.target.value
+                                      ? new Date(e.target.value).toISOString()
+                                      : null,
+                                  },
                                   course.price
                                 )
                               }
-                              className="w-full rounded-xl border border-gray-300 bg-white p-2 text-xs font-bold"
+                              className="w-full rounded-xl border border-gray-300 bg-white p-2 text-xs"
                             />
                           </div>
 

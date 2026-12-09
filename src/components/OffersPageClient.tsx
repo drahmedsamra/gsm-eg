@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import type { Course } from "@/data/courses";
 import type { OffersSettings, CourseOfferItem } from "@/lib/offersStore";
+import { resolveCourseOffer } from "@/lib/offerResolver";
 import { siteConfig } from "@/data/site";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { t as pick } from "@/lib/i18n/types";
@@ -319,7 +320,10 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
                       </div>
                     )}
 
-                  {(settings.offerMode === "limited_seats" || settings.offerMode === "both") && (
+                  {(settings.offerMode === "limited_seats" || settings.offerMode === "both") &&
+                    settings.showGlobalSeatsBar &&
+                    settings.globalSeatsRemaining > 0 &&
+                    settings.globalSeatsTotal > 0 && (
                     <div className="w-full max-w-md rounded-2xl bg-black/25 border border-white/15 p-3.5 backdrop-blur-md">
                       <div className="flex items-center justify-between text-xs font-bold mb-2">
                         <span className="flex items-center gap-1.5 text-amber-200">
@@ -496,29 +500,12 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
             const title = pick(locale, course.title);
             const desc = pick(locale, course.description);
             const duration = pick(locale, course.duration);
-            const courseOffer = courseOfferMap.get(course.slug);
-            const isOfferActive =
-              settings.hasActiveOffers &&
-              courseOffer?.enabled &&
-              courseOffer.offerPrice > 0 &&
-              courseOffer.offerPrice < course.priceNumber;
-
-            const displayPrice = isOfferActive ? courseOffer.offerPrice : course.priceNumber;
-            const referenceOldPrice = isOfferActive
-              ? course.priceNumber
-              : course.oldPriceNumber && course.oldPriceNumber > course.priceNumber
-                ? course.oldPriceNumber
-                : null;
-
-            const discountPercent =
-              referenceOldPrice && referenceOldPrice > displayPrice
-                ? Math.round(((referenceOldPrice - displayPrice) / referenceOldPrice) * 100)
-                : null;
-
-            const savings =
-              referenceOldPrice && referenceOldPrice > displayPrice
-                ? referenceOldPrice - displayPrice
-                : null;
+            const resolved = resolveCourseOffer(course, settings);
+            const isOfferActive = resolved.hasDiscountOffer;
+            const displayPrice = resolved.effectivePrice;
+            const referenceOldPrice = resolved.crossedOutPrice;
+            const discountPercent = resolved.discountPercent;
+            const savings = resolved.savings;
 
             const waMessage = isOfferActive
               ? `أهلاً أكاديمية GSM مصر، أريد حجز "${title}" بالعرض الحالي (${displayPrice} جنيه بدلاً من ${course.priceNumber} جنيه)`
@@ -560,7 +547,7 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
                     {isOfferActive ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[var(--gsm-red)] px-3 py-1 text-xs font-black text-white shadow-md">
                         <Flame className="h-3.5 w-3.5" />
-                        <span>{courseOffer.badgeText || (isAr ? "عرض فلاش نشط" : "Flash Offer")}</span>
+                        <span>{resolved.badgeText || (isAr ? "عرض فلاش نشط" : "Flash Offer")}</span>
                       </span>
                     ) : (
                       <span className="rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-[var(--gsm-navy)] shadow-xs">
@@ -631,20 +618,20 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
                       )}
                     </div>
 
-                    {isOfferActive && courseOffer.seatsRemaining && (
-                      <div className="mt-3 pt-2.5 border-t border-red-200/60 flex items-center justify-between text-xs font-bold text-red-700">
+                    {resolved.seatsRemaining && resolved.seatsRemaining > 0 && (
+                      <div className="mt-3 pt-2.5 border-t border-black/5 flex items-center justify-between text-xs font-bold text-red-700">
                         <span className="flex items-center gap-1">
                           <Users className="h-3.5 w-3.5" />
                           {isAr
-                            ? `متبقي ${courseOffer.seatsRemaining} مقاعد فقط بهذا السعر`
-                            : `Only ${courseOffer.seatsRemaining} seats left`}
+                            ? `متبقي ${resolved.seatsRemaining} ${resolved.seatsRemaining === 1 ? "طالب واحد فقط" : resolved.seatsRemaining === 2 ? "طالبين فقط" : resolved.seatsRemaining <= 10 ? "طلاب فقط" : "طالب"} في هذه الدفعة`
+                            : `Only ${resolved.seatsRemaining} seats left`}
                         </span>
                       </div>
                     )}
 
-                    {isOfferActive && courseOffer.note && (
+                    {resolved.note && (
                       <p className="mt-2 text-xs font-semibold text-gray-700">
-                        📌 {courseOffer.note}
+                        📌 {resolved.note}
                       </p>
                     )}
                   </div>

@@ -15,7 +15,7 @@ import { FloatingActions } from "@/components/FloatingActions";
 import { getCourses } from "@/data/courses";
 import { getOffersSettings } from "@/lib/offersStore";
 
-export const revalidate = 30;
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const [courses, offersSettings] = await Promise.all([
@@ -29,7 +29,7 @@ export default async function Home() {
         <Hero />
         <Courses
           initialCourses={courses}
-          hasActiveOffers={offersSettings.hasActiveOffers && offersSettings.showAnnouncementBar}
+          offersSettings={offersSettings}
         />
         <WhyGSM />
         <StudentProjects />

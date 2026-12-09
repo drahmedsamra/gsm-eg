@@ -3,8 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
 import { getCourseBySlug, getCourseWhatsAppUrl } from "@/data/courses";
+import { getOffersSettings } from "@/lib/offersStore";
+import { resolveCourseOffer } from "@/lib/offerResolver";
 import { UrgencyBadge } from "@/components/UrgencyBadge";
 import { OfferCountdown } from "@/components/OfferCountdown";
+
+export const dynamic = "force-dynamic";
 
 type PageProps = {
   params: Promise<{
@@ -79,7 +83,10 @@ export async function generateMetadata({
 
 export default async function CoursePage({ params }: PageProps) {
   const { slug } = await params;
-  const course = await getCourseBySlug(slug);
+  const [course, offersSettings] = await Promise.all([
+    getCourseBySlug(slug),
+    getOffersSettings(),
+  ]);
 
   if (!course) {
     return (
@@ -103,8 +110,9 @@ export default async function CoursePage({ params }: PageProps) {
 
   const titleAr = typeof course.title === "string" ? course.title : course.title.ar;
   const descAr = typeof course.description === "string" ? course.description : course.description.ar;
-  const priceAr = typeof course.price === "string" ? course.price : course.price.ar;
-  const oldPriceAr = course.oldPrice ? (typeof course.oldPrice === "string" ? course.oldPrice : course.oldPrice.ar) : undefined;
+  const resolved = resolveCourseOffer(course, offersSettings);
+  const priceAr = `${resolved.effectivePrice} جنيه`;
+  const oldPriceAr = resolved.crossedOutPrice ? `${resolved.crossedOutPrice} جنيه` : undefined;
   const durationAr = typeof course.duration === "string" ? course.duration : course.duration.ar;
 
   const waUrl = getCourseWhatsAppUrl({
@@ -114,10 +122,7 @@ export default async function CoursePage({ params }: PageProps) {
     locale: "ar",
   });
 
-  const savings =
-    course.oldPriceNumber && course.priceNumber
-      ? course.oldPriceNumber - course.priceNumber
-      : null;
+  const savings = resolved.savings;
 
   const courseSchema = {
     "@context": "https://schema.org",
@@ -139,7 +144,7 @@ export default async function CoursePage({ params }: PageProps) {
         offers: {
           "@type": "Offer",
           category: "Paid",
-          price: String(course.priceNumber || 5000),
+          price: String(resolved.effectivePrice || 5000),
           priceCurrency: "EGP",
           availability: "https://schema.org/InStock",
           url: `https://gsm-eg.com/courses/${course.slug}`,
@@ -205,24 +210,26 @@ export default async function CoursePage({ params }: PageProps) {
               </div>
             )}
 
-            {savings && savings > 0 && (
+            {resolved.hasDiscountOffer && savings && savings > 0 && (
               <div className="absolute top-4 start-4 rounded-full bg-red-600 px-4 py-1.5 text-xs font-black text-white shadow-lg">
                 🔥 وفر {savings} جنيه عبر الموقع
               </div>
             )}
           </div>
 
-          {/* Offer Countdown Widget */}
-          {course.oldPrice && (
-            <OfferCountdown className="shadow-md" />
+          {/* Controlled Offer Countdown Widget */}
+          {resolved.endsAt && (
+            <OfferCountdown endsAt={resolved.endsAt} className="shadow-md" />
           )}
         </div>
 
         {/* Course Info Column (7 cols) */}
         <div dir="rtl" className="lg:col-span-7 space-y-6">
-          {/* Urgency Scarcity Badge */}
+          {/* Controlled Urgency Scarcity Badge */}
           <div className="flex items-center gap-3 flex-wrap">
-            <UrgencyBadge seatsLeft={course.seatsLeft || 3} />
+            {resolved.seatsRemaining && resolved.seatsRemaining > 0 && (
+              <UrgencyBadge seatsLeft={resolved.seatsRemaining} />
+            )}
             <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-[var(--gsm-blue)] border border-blue-200">
               <Sparkles className="h-3 w-3" />
               تدريب عملي 100% داخل المعامل
@@ -242,10 +249,16 @@ export default async function CoursePage({ params }: PageProps) {
             <div className="flex items-end justify-between flex-wrap gap-4">
               <div>
                 <span className="text-xs font-bold text-gray-500 block mb-1">
-                  سعر الدورة التدريبية مع خصم الموقع الحصري:
+                  {resolved.hasDiscountOffer
+                    ? "سعر الدورة التدريبية بالعرض الحالي:"
+                    : "سعر الدورة التدريبية:"}
                 </span>
                 <div className="flex items-baseline gap-3">
-                  <span className="text-4xl sm:text-5xl font-black text-[var(--gsm-blue)]">
+                  <span
+                    className={`text-4xl sm:text-5xl font-black ${
+                      resolved.hasDiscountOffer ? "text-[var(--gsm-red)]" : "text-[var(--gsm-blue)]"
+                    }`}
+                  >
                     {priceAr}
                   </span>
 
@@ -304,7 +317,11 @@ export default async function CoursePage({ params }: PageProps) {
               className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-[var(--gsm-blue)] p-4 text-center text-lg font-bold text-white shadow-lg shadow-blue-500/25 transition hover:bg-[var(--gsm-navy)] hover:scale-[1.02] cursor-pointer"
             >
               <MessageCircle className="h-5 w-5" />
-              <span>احجز مقعدك بالخصم عبر الواتساب</span>
+              <span>
+                {resolved.hasDiscountOffer
+                  ? "احجز مقعدك بالعرض عبر الواتساب"
+                  : "احجز مقعدك عبر الواتساب"}
+              </span>
             </a>
 
             <a

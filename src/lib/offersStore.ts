@@ -9,14 +9,17 @@ export interface CourseOfferItem {
   enabled: boolean;
   offerPrice: number;
   badgeText?: string;
-  seatsRemaining?: number;
-  seatsTotal?: number;
+  showSeatsBadge?: boolean;
+  seatsRemaining?: number | null;
+  seatsTotal?: number | null;
+  endsAt?: string | null;
   note?: string;
 }
 
 export interface OffersSettings {
   hasActiveOffers: boolean;
   showAnnouncementBar: boolean;
+  showGlobalSeatsBar?: boolean;
   headline: string;
   subheadline: string;
   flashExplanation: string;
@@ -46,6 +49,7 @@ export interface OfferPriceLead {
 export const defaultOffersSettings: OffersSettings = {
   hasActiveOffers: false,
   showAnnouncementBar: false,
+  showGlobalSeatsBar: false,
   headline: "عروض وخصومات أكاديمية جي إس إم مصر",
   subheadline:
     "تابع أحدث أسعار الكورسات والعروض الفلاش المؤقتة، أو سجّل السعر المناسب لميزانيتك لنبلغك فور توفر خصم قريب منه.",

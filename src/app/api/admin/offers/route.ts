@@ -44,6 +44,8 @@ export async function PUT(req: Request) {
 
     try {
       revalidatePath("/offers");
+      revalidatePath("/courses");
+      revalidatePath("/courses/[slug]", "page");
       revalidatePath("/");
     } catch {
       // Ignore revalidate errors in non-standard runtimes

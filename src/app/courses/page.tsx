@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CourseCard } from "@/components/CourseCard";
 import { getCourses } from "@/data/courses";
-import { Flame } from "lucide-react";
+import { getOffersSettings } from "@/lib/offersStore";
+import { Flame, Tag } from "lucide-react";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "كورسات صيانة الموبايل والإلكترونيات وبرمجة الأطفال | جي اس ام مصر",
@@ -28,7 +32,10 @@ export const metadata: Metadata = {
 };
 
 export default async function CoursesPage() {
-  const courses = await getCourses();
+  const [courses, offersSettings] = await Promise.all([
+    getCourses(),
+    getOffersSettings(),
+  ]);
 
   const coursesSchema = {
     "@context": "https://schema.org",
@@ -51,10 +58,23 @@ export default async function CoursesPage() {
       />
 
       <div className="mb-12 text-center" dir="rtl">
-        <div className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-1.5 text-xs font-bold text-red-700 shadow-xs mb-4">
-          <Flame className="h-4 w-4 text-red-600" />
-          <span>خصومات حصرية لدفعة هذا الشهر — المقاعد محدودة!</span>
-        </div>
+        {offersSettings.hasActiveOffers ? (
+          <Link
+            href="/offers"
+            className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-1.5 text-xs font-bold text-red-700 shadow-xs mb-4 hover:bg-red-100 transition"
+          >
+            <Flame className="h-4 w-4 text-red-600" />
+            <span>عروض وخصومات نشطة الآن — اضغط لمشاهدة التفاصيل!</span>
+          </Link>
+        ) : (
+          <Link
+            href="/offers"
+            className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-4 py-1.5 text-xs font-bold text-[var(--gsm-blue)] shadow-xs mb-4 hover:bg-blue-100 transition"
+          >
+            <Tag className="h-4 w-4" />
+            <span>سجّل السعر المناسب لك في صفحة العروض والخصومات</span>
+          </Link>
+        )}
 
         <h1 className="text-4xl font-black text-[var(--gsm-navy)] sm:text-5xl lg:text-6xl">
           كورسات صيانة الموبايل والإلكترونيات وبرمجة الأطفال
@@ -67,7 +87,7 @@ export default async function CoursesPage() {
 
       <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
         {courses.map((course) => (
-          <CourseCard key={course.id} course={course} />
+          <CourseCard key={course.id} course={course} offersSettings={offersSettings} />
         ))}
       </div>
     </main>

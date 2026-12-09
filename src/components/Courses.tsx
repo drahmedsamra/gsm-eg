@@ -9,16 +9,18 @@ import { FadeIn } from "@/components/FadeIn";
 import { SectionTitle } from "@/components/SectionTitle";
 import { Container } from "@/components/ui/Container";
 import { courses as defaultCourses, type Course } from "@/data/courses";
+import type { OffersSettings } from "@/lib/offersStore";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 type CoursesProps = {
   initialCourses?: Course[];
-  hasActiveOffers?: boolean;
+  offersSettings?: OffersSettings | null;
 };
 
-export function Courses({ initialCourses, hasActiveOffers }: CoursesProps) {
+export function Courses({ initialCourses, offersSettings }: CoursesProps) {
   const { t, locale } = useLocale();
   const displayCourses = initialCourses && initialCourses.length > 0 ? initialCourses : defaultCourses;
+  const hasActiveOffers = Boolean(offersSettings?.hasActiveOffers && offersSettings?.showAnnouncementBar);
 
   return (
     <section
@@ -64,7 +66,7 @@ export function Courses({ initialCourses, hasActiveOffers }: CoursesProps) {
         <div className="mt-10 hidden gap-8 sm:grid sm:grid-cols-2 xl:grid-cols-3">
           {displayCourses.map((course, i) => (
             <FadeIn key={course.id} delay={i * 80}>
-              <CourseCard course={course} />
+              <CourseCard course={course} offersSettings={offersSettings} />
             </FadeIn>
           ))}
         </div>
@@ -79,7 +81,7 @@ export function Courses({ initialCourses, hasActiveOffers }: CoursesProps) {
           >
             {displayCourses.map((course) => (
               <SwiperSlide key={course.id}>
-                <CourseCard course={course} />
+                <CourseCard course={course} offersSettings={offersSettings} />
               </SwiperSlide>
             ))}
           </Swiper>

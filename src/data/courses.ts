@@ -58,7 +58,6 @@ export const staticCourses: Course[] = [
       en: "EGP 7000",
     },
     oldPriceNumber: 7000,
-    seatsLeft: 3,
     longDescription: "تعلم صيانة الموبايل من البداية وحتي الإحتراف في كورس عملي مع أفضل مهندسين صيانه بالوطن العربي: تشخيص الأعطال بالمخططات وفحص بوردات الآيفون والأندرويد بأحدث أجهزة القياس.",
   },
   {
@@ -97,7 +96,6 @@ export const staticCourses: Course[] = [
       en: "EGP 7200",
     },
     oldPriceNumber: 7200,
-    seatsLeft: 4,
     longDescription: "تعلم الإلكترونيات العملية من البداية للاحتراف مع المهندس أحمد سمرة: تحليل الدوائر، قياس المكونات، واكتشاف الأعطال.",
   },
   {
@@ -136,17 +134,9 @@ export const staticCourses: Course[] = [
       en: "EGP 6000",
     },
     oldPriceNumber: 6000,
-    seatsLeft: 2,
     longDescription: "كورس المخترع الصغير يجمع بين البرمجة والإلكترونيات والروبوتات في تجربة تفاعلية ممتعة ومحفزة على الابتكار.",
   },
 ];
-
-// Helper to determine seats left deterministically
-const seatsMap: Record<string, number> = {
-  "mobile-repair-course": 3,
-  "electronics-course": 4,
-  "little-inventor-course": 2,
-};
 
 // Aliases map so old routes like /courses/mobile-maintenance redirect/resolve correctly
 export const slugAliases: Record<string, string> = {
@@ -215,7 +205,6 @@ export async function getCourses(): Promise<Course[]> {
               }
             : undefined,
           oldPriceNumber: oldPriceNum,
-          seatsLeft: seatsMap[slug] || 3,
           longDescription: item.long_description,
         };
       });
