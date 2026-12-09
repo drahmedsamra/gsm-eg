@@ -3,6 +3,8 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { Swiper, SwiperSlide } from "swiper/react";
+import "swiper/css";
 import {
   Flame,
   Clock,
@@ -31,6 +33,212 @@ import { OfferCountdown } from "@/components/OfferCountdown";
 interface OffersPageClientProps {
   initialSettings: OffersSettings;
   courses: Course[];
+}
+
+function OfferCourseCard({
+  course,
+  settings,
+  locale,
+  isAr,
+  showAlertForm,
+  onSelectForAlert,
+}: {
+  course: Course;
+  settings: OffersSettings;
+  locale: "ar" | "en";
+  isAr: boolean;
+  showAlertForm: boolean;
+  onSelectForAlert: (c: Course) => void;
+}) {
+  const title = pick(locale, course.title);
+  const desc = pick(locale, course.description);
+  const duration = pick(locale, course.duration);
+  const resolved = resolveCourseOffer(course, settings);
+  const isOfferActive = resolved.hasDiscountOffer;
+  const displayPrice = resolved.effectivePrice;
+  const referenceOldPrice = resolved.crossedOutPrice;
+  const discountPercent = resolved.discountPercent;
+  const savings = resolved.savings;
+
+  const waMessage = isOfferActive
+    ? `أهلاً أكاديمية GSM مصر، أريد حجز "${title}" بالعرض الحالي (${displayPrice} جنيه بدلاً من ${course.priceNumber} جنيه)`
+    : `أهلاً أكاديمية GSM مصر، أريد الاستفسار عن حجز "${title}" (السعر ${displayPrice} جنيه)`;
+  const waHref = `https://wa.me/${siteConfig.whatsapp.number}?text=${encodeURIComponent(waMessage)}`;
+
+  return (
+    <article
+      className={`group flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl border ${
+        isOfferActive
+          ? "border-red-200 ring-2 ring-red-500/15"
+          : "border-gray-200/80"
+      }`}
+    >
+      {/* WEBP Thumbnail */}
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100">
+        {course.thumbnail ? (
+          <Image
+            src={course.thumbnail}
+            alt={title}
+            fill
+            sizes="(max-width: 768px) 85vw, (max-width: 1280px) 50vw, 33vw"
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <MediaImage
+            id={course.imagePlaceholder}
+            alt={title}
+            category="courses"
+            variant="course"
+            className="h-full w-full transition-transform duration-500 group-hover:scale-105"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+
+        <div className="absolute top-3 start-3 end-3 flex items-center justify-between gap-2">
+          {isOfferActive ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--gsm-red)] px-3 py-1 text-xs font-black text-white shadow-md">
+              <Flame className="h-3.5 w-3.5" />
+              <span>{resolved.badgeText || (isAr ? "عرض فلاش نشط" : "Flash Offer")}</span>
+            </span>
+          ) : (
+            <span className="rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-[var(--gsm-navy)] shadow-xs">
+              {pick(locale, course.category)}
+            </span>
+          )}
+
+          {discountPercent && (
+            <span className="rounded-full bg-amber-400 px-3 py-1 text-xs font-black text-gray-950 shadow-md">
+              {isAr ? `خصم ${discountPercent}%` : `${discountPercent}% OFF`}
+            </span>
+          )}
+        </div>
+
+        <div className="absolute bottom-3 start-3 rounded-lg bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
+          ⏱️ {duration}
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="flex flex-1 flex-col p-5 sm:p-6">
+        <h3 className="text-lg sm:text-xl font-black text-[var(--gsm-navy)] leading-snug">
+          {title}
+        </h3>
+        <p className="mt-2 text-sm text-gray-600 line-clamp-2 leading-relaxed">
+          {desc}
+        </p>
+
+        {/* Pricing Box */}
+        <div
+          className={`mt-4 sm:mt-5 rounded-2xl p-4 border ${
+            isOfferActive
+              ? "bg-gradient-to-br from-red-50 to-amber-50/70 border-red-200"
+              : "bg-slate-50 border-slate-200/80"
+          }`}
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <div>
+              <span className="block text-[11px] font-bold text-gray-500">
+                {isOfferActive
+                  ? isAr
+                    ? "سعر العرض المؤقت الآن"
+                    : "Current Flash Offer Price"
+                  : isAr
+                    ? "سعر الكورس"
+                    : "Course Price"}
+              </span>
+              <div className="flex items-baseline gap-2 mt-0.5">
+                <span
+                  className={`text-2xl font-black ${
+                    isOfferActive ? "text-[var(--gsm-red)]" : "text-[var(--gsm-navy)]"
+                  }`}
+                >
+                  {displayPrice.toLocaleString("en-US")} {isAr ? "ج.م" : "EGP"}
+                </span>
+                {referenceOldPrice && (
+                  <span className="text-sm font-bold text-gray-400 line-through">
+                    {referenceOldPrice.toLocaleString("en-US")}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {savings && (
+              <span className="rounded-xl bg-emerald-100 px-2.5 py-1 text-xs font-black text-emerald-800">
+                {isAr ? `وفّر ${savings} ج.م` : `Save ${savings} EGP`}
+              </span>
+            )}
+          </div>
+
+          {resolved.seatsRemaining && resolved.seatsRemaining > 0 && (
+            <div className="mt-3 pt-2.5 border-t border-black/5 flex items-center justify-between text-xs font-bold text-red-700">
+              <span className="flex items-center gap-1">
+                <Users className="h-3.5 w-3.5" />
+                {isAr
+                  ? `متبقي ${resolved.seatsRemaining} ${resolved.seatsRemaining === 1 ? "طالب واحد فقط" : resolved.seatsRemaining === 2 ? "طالبين فقط" : resolved.seatsRemaining <= 10 ? "طلاب فقط" : "طالب"} في هذه الدفعة`
+                  : `Only ${resolved.seatsRemaining} seats left`}
+              </span>
+            </div>
+          )}
+
+          {resolved.endsAt && (
+            <div className="mt-3 pt-2.5 border-t border-black/5">
+              <OfferCountdown endsAt={resolved.endsAt} compact />
+            </div>
+          )}
+
+          {resolved.note && (
+            <p className="mt-2 text-xs font-semibold text-gray-700">
+              📌 {resolved.note}
+            </p>
+          )}
+        </div>
+
+        {/* Card Actions */}
+        <div className="mt-5 flex flex-col gap-2.5 pt-1 mt-auto">
+          <a
+            href={waHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-black text-white shadow-sm transition hover:opacity-95 ${
+              isOfferActive ? "bg-[var(--gsm-red)]" : "bg-[var(--gsm-blue)]"
+            }`}
+          >
+            <MessageCircle className="h-4 w-4" />
+            <span>
+              {isOfferActive
+                ? isAr
+                  ? "احجز العرض فوراً عبر واتساب"
+                  : "Claim Offer on WhatsApp"
+                : isAr
+                  ? "احجز أو استفسر عبر واتساب"
+                  : "Book / Inquire on WhatsApp"}
+            </span>
+          </a>
+
+          <div className={`grid gap-2 ${showAlertForm ? "grid-cols-2" : "grid-cols-1"}`}>
+            {showAlertForm && (
+              <button
+                type="button"
+                onClick={() => onSelectForAlert(course)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-black text-amber-900 hover:bg-amber-100 transition cursor-pointer"
+              >
+                <BellRing className="h-3.5 w-3.5 text-amber-600" />
+                <span>{isAr ? "نبّهني عند الخصم" : "Notify on Discount"}</span>
+              </button>
+            )}
+
+            <Link
+              href={`/courses/${course.slug}`}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs font-bold text-gray-700 hover:bg-gray-100 transition"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>{isAr ? "تفاصيل الكورس" : "Details"}</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
 }
 
 function CountdownBox({ endsAt, isAr }: { endsAt: string; isAr: boolean }) {
@@ -478,199 +686,47 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
           )}
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {courses.map((course) => {
-            const title = pick(locale, course.title);
-            const desc = pick(locale, course.description);
-            const duration = pick(locale, course.duration);
-            const resolved = resolveCourseOffer(course, settings);
-            const isOfferActive = resolved.hasDiscountOffer;
-            const displayPrice = resolved.effectivePrice;
-            const referenceOldPrice = resolved.crossedOutPrice;
-            const discountPercent = resolved.discountPercent;
-            const savings = resolved.savings;
+        {/* Desktop & Tablet Grid */}
+        <div className="hidden gap-6 md:grid md:grid-cols-2 xl:grid-cols-3">
+          {courses.map((course) => (
+            <OfferCourseCard
+              key={course.id}
+              course={course}
+              settings={settings}
+              locale={locale}
+              isAr={isAr}
+              showAlertForm={showAlertForm}
+              onSelectForAlert={handleSelectCourseForAlert}
+            />
+          ))}
+        </div>
 
-            const waMessage = isOfferActive
-              ? `أهلاً أكاديمية GSM مصر، أريد حجز "${title}" بالعرض الحالي (${displayPrice} جنيه بدلاً من ${course.priceNumber} جنيه)`
-              : `أهلاً أكاديمية GSM مصر، أريد الاستفسار عن حجز "${title}" (السعر ${displayPrice} جنيه)`;
-            const waHref = `https://wa.me/${siteConfig.whatsapp.number}?text=${encodeURIComponent(waMessage)}`;
-
-            return (
-              <article
-                key={course.id}
-                className={`group flex flex-col overflow-hidden rounded-3xl bg-white shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl border ${
-                  isOfferActive
-                    ? "border-red-200 ring-2 ring-red-500/15"
-                    : "border-gray-200/80"
-                }`}
-              >
-                {/* WEBP Thumbnail */}
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100">
-                  {course.thumbnail ? (
-                    <Image
-                      src={course.thumbnail}
-                      alt={title}
-                      fill
-                      sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  ) : (
-                    <MediaImage
-                      id={course.imagePlaceholder}
-                      alt={title}
-                      category="courses"
-                      variant="course"
-                      className="h-full w-full transition-transform duration-500 group-hover:scale-105"
-                    />
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
-
-                  <div className="absolute top-3 start-3 end-3 flex items-center justify-between gap-2">
-                    {isOfferActive ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--gsm-red)] px-3 py-1 text-xs font-black text-white shadow-md">
-                        <Flame className="h-3.5 w-3.5" />
-                        <span>{resolved.badgeText || (isAr ? "عرض فلاش نشط" : "Flash Offer")}</span>
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-[var(--gsm-navy)] shadow-xs">
-                        {pick(locale, course.category)}
-                      </span>
-                    )}
-
-                    {discountPercent && (
-                      <span className="rounded-full bg-amber-400 px-3 py-1 text-xs font-black text-gray-950 shadow-md">
-                        {isAr ? `خصم ${discountPercent}%` : `${discountPercent}% OFF`}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="absolute bottom-3 start-3 rounded-lg bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
-                    ⏱️ {duration}
-                  </div>
-                </div>
-
-                {/* Body */}
-                <div className="flex flex-1 flex-col p-6">
-                  <h3 className="text-xl font-black text-[var(--gsm-navy)] leading-snug">
-                    {title}
-                  </h3>
-                  <p className="mt-2 text-sm text-gray-600 line-clamp-2 leading-relaxed">
-                    {desc}
-                  </p>
-
-                  {/* Pricing Box */}
-                  <div
-                    className={`mt-5 rounded-2xl p-4 border ${
-                      isOfferActive
-                        ? "bg-gradient-to-br from-red-50 to-amber-50/70 border-red-200"
-                        : "bg-slate-50 border-slate-200/80"
-                    }`}
-                  >
-                    <div className="flex items-baseline justify-between gap-2">
-                      <div>
-                        <span className="block text-[11px] font-bold text-gray-500">
-                          {isOfferActive
-                            ? isAr
-                              ? "سعر العرض المؤقت الآن"
-                              : "Current Flash Offer Price"
-                            : isAr
-                              ? "سعر الكورس"
-                              : "Course Price"}
-                        </span>
-                        <div className="flex items-baseline gap-2 mt-0.5">
-                          <span
-                            className={`text-2xl font-black ${
-                              isOfferActive ? "text-[var(--gsm-red)]" : "text-[var(--gsm-navy)]"
-                            }`}
-                          >
-                            {displayPrice.toLocaleString("en-US")} {isAr ? "ج.م" : "EGP"}
-                          </span>
-                          {referenceOldPrice && (
-                            <span className="text-sm font-bold text-gray-400 line-through">
-                              {referenceOldPrice.toLocaleString("en-US")}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {savings && (
-                        <span className="rounded-xl bg-emerald-100 px-2.5 py-1 text-xs font-black text-emerald-800">
-                          {isAr ? `وفّر ${savings} ج.م` : `Save ${savings} EGP`}
-                        </span>
-                      )}
-                    </div>
-
-                    {resolved.seatsRemaining && resolved.seatsRemaining > 0 && (
-                      <div className="mt-3 pt-2.5 border-t border-black/5 flex items-center justify-between text-xs font-bold text-red-700">
-                        <span className="flex items-center gap-1">
-                          <Users className="h-3.5 w-3.5" />
-                          {isAr
-                            ? `متبقي ${resolved.seatsRemaining} ${resolved.seatsRemaining === 1 ? "طالب واحد فقط" : resolved.seatsRemaining === 2 ? "طالبين فقط" : resolved.seatsRemaining <= 10 ? "طلاب فقط" : "طالب"} في هذه الدفعة`
-                            : `Only ${resolved.seatsRemaining} seats left`}
-                        </span>
-                      </div>
-                    )}
-
-                    {resolved.endsAt && (
-                      <div className="mt-3 pt-2.5 border-t border-black/5">
-                        <OfferCountdown endsAt={resolved.endsAt} compact />
-                      </div>
-                    )}
-
-                    {resolved.note && (
-                      <p className="mt-2 text-xs font-semibold text-gray-700">
-                        📌 {resolved.note}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Card Actions */}
-                  <div className="mt-5 flex flex-col gap-2.5 pt-1 mt-auto">
-                    <a
-                      href={waHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-black text-white shadow-sm transition hover:opacity-95 ${
-                        isOfferActive ? "bg-[var(--gsm-red)]" : "bg-[var(--gsm-blue)]"
-                      }`}
-                    >
-                      <MessageCircle className="h-4 w-4" />
-                      <span>
-                        {isOfferActive
-                          ? isAr
-                            ? "احجز العرض فوراً عبر واتساب"
-                            : "Claim Offer on WhatsApp"
-                          : isAr
-                            ? "احجز أو استفسر عبر واتساب"
-                            : "Book / Inquire on WhatsApp"}
-                      </span>
-                    </a>
-
-                    <div className={`grid gap-2 ${showAlertForm ? "grid-cols-2" : "grid-cols-1"}`}>
-                      {showAlertForm && (
-                        <button
-                          type="button"
-                          onClick={() => handleSelectCourseForAlert(course)}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-black text-amber-900 hover:bg-amber-100 transition cursor-pointer"
-                        >
-                          <BellRing className="h-3.5 w-3.5 text-amber-600" />
-                          <span>{isAr ? "نبّهني عند الخصم" : "Notify on Discount"}</span>
-                        </button>
-                      )}
-
-                      <Link
-                        href={`/courses/${course.slug}`}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs font-bold text-gray-700 hover:bg-gray-100 transition"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        <span>{isAr ? "تفاصيل الكورس" : "Details"}</span>
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+        {/* Mobile Horizontal Slider */}
+        <div className="md:hidden">
+          {courses.length > 1 && (
+            <p className="mb-3 text-xs font-bold text-gray-500 flex items-center gap-1.5">
+              <span>{isAr ? "👈 اسحب أفقياً لعرض باقي الكورسات" : "👉 Swipe horizontally to see all courses"}</span>
+            </p>
+          )}
+          <Swiper
+            key={locale}
+            dir={isAr ? "rtl" : "ltr"}
+            spaceBetween={16}
+            slidesPerView={1.12}
+          >
+            {courses.map((course) => (
+              <SwiperSlide key={course.id} className="!h-auto pb-2">
+                <OfferCourseCard
+                  course={course}
+                  settings={settings}
+                  locale={locale}
+                  isAr={isAr}
+                  showAlertForm={showAlertForm}
+                  onSelectForAlert={handleSelectCourseForAlert}
+                />
+              </SwiperSlide>
+            ))}
+          </Swiper>
         </div>
       </section>
 
