@@ -156,6 +156,12 @@ export function CourseCard({ course, offersSettings }: CourseCardProps) {
           {resolved.endsAt && <OfferCountdown endsAt={resolved.endsAt} compact />}
         </div>
 
+        {resolved.note && (
+          <p className="mt-2 text-xs font-bold text-red-700 bg-red-50/80 border border-red-100 rounded-lg px-2.5 py-1">
+            📌 {resolved.note}
+          </p>
+        )}
+
         {/* Metadata */}
         <dl className="mt-4 flex gap-4 text-xs text-gsm-muted">
           <div>

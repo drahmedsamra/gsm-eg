@@ -276,6 +276,12 @@ export default async function CoursePage({ params }: PageProps) {
                 </span>
               </div>
             </div>
+
+            {resolved.note && (
+              <p className="mt-3 pt-3 border-t border-gray-200/70 text-sm font-bold text-red-700">
+                📌 {resolved.note}
+              </p>
+            )}
           </div>
 
           {/* Value Props / Guarantees */}

@@ -136,7 +136,14 @@ export function AdminOffersManager() {
           ...patch,
         });
       }
-      return { ...prev, courseOffers: currentList };
+      // Automatically activate global offers switch when admin enables any course discount
+      const shouldActivateGlobal = patch.enabled === true;
+      return {
+        ...prev,
+        hasActiveOffers: shouldActivateGlobal ? true : prev.hasActiveOffers,
+        showAnnouncementBar: shouldActivateGlobal ? true : prev.showAnnouncementBar,
+        courseOffers: currentList,
+      };
     });
   };
 
@@ -410,15 +417,20 @@ export function AdminOffersManager() {
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={() => {
                     const nextVal = !settings.hasActiveOffers;
-                    setSettings((prev) => ({
-                      ...prev,
+                    const patch = {
                       hasActiveOffers: nextVal,
                       showAnnouncementBar: nextVal,
+                    };
+                    setSettings((prev) => ({
+                      ...prev,
+                      ...patch,
                     }));
+                    handleSaveSettings(patch);
                   }}
-                  className={`rounded-xl px-5 py-2.5 text-sm font-black text-white shadow-sm transition cursor-pointer ${
+                  className={`rounded-xl px-5 py-2.5 text-sm font-black text-white shadow-sm transition cursor-pointer disabled:opacity-50 ${
                     settings.hasActiveOffers
                       ? "bg-gray-800 hover:bg-gray-900"
                       : "bg-[var(--gsm-red)] hover:opacity-90"
@@ -881,6 +893,45 @@ export function AdminOffersManager() {
                               }
                               className="w-full rounded-xl border border-gray-300 bg-white p-2 text-xs"
                             />
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateCourseOffer(
+                                    course.slug,
+                                    { endsAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() },
+                                    course.price
+                                  )
+                                }
+                                className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 hover:bg-blue-100 cursor-pointer"
+                              >
+                                +24 ساعة
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateCourseOffer(
+                                    course.slug,
+                                    { endsAt: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString() },
+                                    course.price
+                                  )
+                                }
+                                className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 hover:bg-blue-100 cursor-pointer"
+                              >
+                                +3 أيام
+                              </button>
+                              {existing?.endsAt && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateCourseOffer(course.slug, { endsAt: null }, course.price)
+                                  }
+                                  className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-bold text-gray-600 hover:bg-gray-200 cursor-pointer"
+                                >
+                                  مسح
+                                </button>
+                              )}
+                            </div>
                           </div>
 
                           <div>
