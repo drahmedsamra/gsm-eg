@@ -13,15 +13,24 @@ import { WhatsAppCTA } from "@/components/WhatsAppCTA";
 import { WhyGSM } from "@/components/WhyGSM";
 import { FloatingActions } from "@/components/FloatingActions";
 import { getCourses } from "@/data/courses";
+import { getOffersSettings } from "@/lib/offersStore";
+
+export const revalidate = 30;
 
 export default async function Home() {
-  const courses = await getCourses();
+  const [courses, offersSettings] = await Promise.all([
+    getCourses(),
+    getOffersSettings(),
+  ]);
 
   return (
     <>
       <main>
         <Hero />
-        <Courses initialCourses={courses} />
+        <Courses
+          initialCourses={courses}
+          hasActiveOffers={offersSettings.hasActiveOffers && offersSettings.showAnnouncementBar}
+        />
         <WhyGSM />
         <StudentProjects />
         <Stats />

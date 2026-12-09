@@ -27,10 +27,12 @@ import {
   ShieldCheck,
   BookOpen,
   Users,
+  Flame,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { AdminCoursesManager } from "@/components/admin/AdminCoursesManager";
 import { AdminLeadsManager } from "@/components/admin/AdminLeadsManager";
+import { AdminOffersManager } from "@/components/admin/AdminOffersManager";
 
 interface CertificateRecord {
   id: string;
@@ -78,8 +80,8 @@ export function AdminCertificateUpload() {
   const [pinError, setPinError] = useState<string | null>(null);
   const [rememberMe, setRememberMe] = useState(true);
 
-  // Master Portal Section State: Certificates vs Courses vs Leads
-  const [mainSection, setMainSection] = useState<"certificates" | "courses" | "leads">("certificates");
+  // Master Portal Section State: Certificates vs Courses vs Offers vs Leads
+  const [mainSection, setMainSection] = useState<"certificates" | "courses" | "offers" | "leads">("certificates");
 
   // Certificate Sub-Tabs State
   const [activeTab, setActiveTab] = useState<"auto" | "manage" | "pdf">("manage");
@@ -636,8 +638,8 @@ export function AdminCertificateUpload() {
           </button>
         </div>
 
-        {/* Master Navigation Bar: Certificates vs Courses vs Leads */}
-        <div className="mb-8 grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-2xl bg-slate-100 p-1.5 text-sm font-bold shadow-inner">
+        {/* Master Navigation Bar: Certificates vs Courses vs Offers vs Leads */}
+        <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 rounded-2xl bg-slate-100 p-1.5 text-sm font-bold shadow-inner">
           <button
             type="button"
             onClick={() => setMainSection("certificates")}
@@ -661,7 +663,20 @@ export function AdminCertificateUpload() {
             }`}
           >
             <BookOpen className="h-4 w-4 text-[var(--gsm-blue)]" />
-            <span>إدارة وتعديل الكورسات</span>
+            <span>إدارة الكورسات</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMainSection("offers")}
+            className={`flex items-center justify-center gap-2 rounded-xl py-3 px-4 transition cursor-pointer ${
+              mainSection === "offers"
+                ? "bg-white text-[var(--gsm-red)] shadow-md font-black"
+                : "text-gray-600 hover:text-gray-900"
+            }`}
+          >
+            <Flame className="h-4 w-4 text-[var(--gsm-red)]" />
+            <span>العروض والخصومات</span>
           </button>
 
           <button
@@ -681,7 +696,10 @@ export function AdminCertificateUpload() {
         {/* SECTION 2: COURSES MANAGEMENT */}
         {mainSection === "courses" && <AdminCoursesManager />}
 
-        {/* SECTION 3: LEADS CRM */}
+        {/* SECTION 3: OFFERS & DISCOUNTS MANAGEMENT */}
+        {mainSection === "offers" && <AdminOffersManager />}
+
+        {/* SECTION 4: LEADS CRM */}
         {mainSection === "leads" && <AdminLeadsManager />}
 
         {/* SECTION 1: CERTIFICATES MANAGEMENT */}

@@ -24,6 +24,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { convertImageToWebp } from "@/lib/imageWebp";
 
 export interface CourseDbItem {
   id: string;
@@ -129,15 +130,16 @@ export function AdminCoursesManager() {
     setUploadError(null);
 
     const safeSlug = (form.slug || "course").replace(/[^a-zA-Z0-9-_]/g, "");
-    const ext = file.name.split(".").pop() || "webp";
-    const fileName = `courses/${safeSlug}-${Date.now()}.${ext}`;
+    const fileName = `courses/${safeSlug}-${Date.now()}.webp`;
 
     try {
+      const webpFile = await convertImageToWebp(file, { maxWidth: 1200, quality: 0.84 });
       const { error } = await supabase.storage
         .from("certificates")
-        .upload(fileName, file, {
+        .upload(fileName, webpFile, {
           upsert: true,
-          contentType: file.type || "image/jpeg",
+          contentType: "image/webp",
+          cacheControl: "3600",
         });
 
       if (error) {

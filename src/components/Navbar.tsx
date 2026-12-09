@@ -114,11 +114,16 @@ export function Navbar() {
                   }
                   className={cn(
                     "text-sm font-semibold transition-colors duration-200 hover:text-gsm-blue",
-                    scrolled
-                      ? "text-gsm-navy/85"
-                      : "text-gsm-navy/95",
+                    link.key === "offers"
+                      ? "inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-gsm-red font-bold hover:bg-red-100 hover:text-gsm-red"
+                      : scrolled
+                        ? "text-gsm-navy/85"
+                        : "text-gsm-navy/95",
                   )}
                 >
+                  {link.key === "offers" && (
+                    <span className="h-2 w-2 rounded-full bg-gsm-red animate-pulse" aria-hidden />
+                  )}
                   {pick(locale, navLabels[link.key])}
                 </Link>
               </li>
@@ -215,9 +220,13 @@ export function Navbar() {
                       ? `/${link.href}`
                       : link.href
                   }
-                  className="block py-2 text-lg font-semibold text-gsm-navy transition-colors duration-200 hover:text-gsm-blue"
+                  className={cn(
+                    "block py-2 text-lg font-semibold transition-colors duration-200 hover:text-gsm-blue",
+                    link.key === "offers" ? "text-gsm-red font-extrabold" : "text-gsm-navy",
+                  )}
                   onClick={() => setMenuOpen(false)}
                 >
+                  {link.key === "offers" ? "🔥 " : ""}
                   {pick(locale, navLabels[link.key])}
                 </Link>
               </li>

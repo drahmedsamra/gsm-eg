@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 
@@ -12,9 +13,10 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 type CoursesProps = {
   initialCourses?: Course[];
+  hasActiveOffers?: boolean;
 };
 
-export function Courses({ initialCourses }: CoursesProps) {
+export function Courses({ initialCourses, hasActiveOffers }: CoursesProps) {
   const { t, locale } = useLocale();
   const displayCourses = initialCourses && initialCourses.length > 0 ? initialCourses : defaultCourses;
 
@@ -37,17 +39,24 @@ export function Courses({ initialCourses }: CoursesProps) {
         {/* Urgency Announcement Bar */}
         <FadeIn delay={60}>
           <div className="mt-8 flex items-center justify-center">
-            <div className="inline-flex items-center gap-2 rounded-2xl border border-red-200 bg-gradient-to-r from-red-50 via-orange-50 to-amber-50 px-5 py-2.5 text-xs sm:text-sm font-bold text-red-800 shadow-xs">
+            <Link
+              href="/offers"
+              className="inline-flex items-center gap-2 rounded-2xl border border-red-200 bg-gradient-to-r from-red-50 via-orange-50 to-amber-50 px-5 py-2.5 text-xs sm:text-sm font-bold text-red-800 shadow-xs transition hover:scale-[1.01] hover:shadow-sm"
+            >
               <span className="flex h-2 w-2 relative">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-red-600" />
               </span>
               <span>
-                {locale === "ar"
-                  ? "🔥 خصومات حصرية لدفعة هذا الشهر — احجز مقعدك بالخصم قبل اكتمال العدد!"
-                  : "🔥 Special discounts for this month's batch — Book your seat before it fills up!"}
+                {hasActiveOffers
+                  ? locale === "ar"
+                    ? "🔥 عروض فلاش متاحة الآن لفترة محدودة — اضغط لمشاهدة العروض والخصومات!"
+                    : "🔥 Limited-time flash offers live now — Click to view Offers & Discounts!"
+                  : locale === "ar"
+                    ? "🎯 تابع أحدث الأسعار وسجّل السعر المناسب لك في صفحة العروض والخصومات!"
+                    : "🎯 Check prices & set your expected budget on the Offers & Discounts page!"}
               </span>
-            </div>
+            </Link>
           </div>
         </FadeIn>
 

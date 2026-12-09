@@ -367,6 +367,11 @@ export const navItems = [
   },
 
   {
+    key: "offers" as const,
+    href: "/offers",
+  },
+
+  {
     key: "why" as const,
     href: "#why-gsm",
   },
@@ -399,6 +404,11 @@ export const navLabels: Record<
   courses: {
     ar: "الدورات",
     en: "Courses",
+  },
+
+  offers: {
+    ar: "العروض والخصومات",
+    en: "Offers",
   },
 
   why: {
