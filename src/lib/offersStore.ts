@@ -20,6 +20,7 @@ export interface OffersSettings {
   hasActiveOffers: boolean;
   showAnnouncementBar: boolean;
   showGlobalSeatsBar?: boolean;
+  allowAlertSignup?: boolean;
   headline: string;
   subheadline: string;
   flashExplanation: string;
@@ -39,7 +40,7 @@ export interface OfferPriceLead {
   course_slug: string;
   course_title: string;
   official_price: number;
-  expected_price: number;
+  expected_price?: number;
   preferred_contact: "whatsapp" | "call" | "both";
   notes?: string;
   status: "new" | "contacted" | "converted";
@@ -50,11 +51,12 @@ export const defaultOffersSettings: OffersSettings = {
   hasActiveOffers: false,
   showAnnouncementBar: false,
   showGlobalSeatsBar: false,
+  allowAlertSignup: true,
   headline: "عروض وخصومات أكاديمية جي إس إم مصر",
   subheadline:
-    "تابع أحدث أسعار الكورسات والعروض الفلاش المؤقتة، أو سجّل السعر المناسب لميزانيتك لنبلغك فور توفر خصم قريب منه.",
+    "تابع أحدث أسعار الكورسات والعروض المؤقتة، وسجّل بياناتك ليصلك تنبيه فوري عند إطلاق خصم كبير.",
   flashExplanation:
-    "تطلق الأكاديمية عروضاً مفاجئة لفترات قصيرة جداً (أحياناً لمدة ساعة واحدة أو يوم واحد فقط، أو بعدد مقاعد محدود للغاية)، ويتم إرسال الأولوية عبر واتساب لمن سجلوا السعر المناسب لهم مسبقاً.",
+    "تطلق الأكاديمية من وقت لآخر عروضاً وخصومات كبيرة لفترات قصيرة جداً (ساعة واحدة، يوم واحد، أو عند إتاحة عدد محدود من المقاعد)، ويتم إرسال إشعار فوري للمسجلين في قائمة تنبيهات العروض.",
   offerMode: "both",
   endsAt: null,
   globalSeatsTotal: 10,

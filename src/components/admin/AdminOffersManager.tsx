@@ -56,7 +56,7 @@ export function AdminOffersManager() {
 
   // Leads filters
   const [leadSearch, setLeadSearch] = useState("");
-  const [leadFilter, setLeadFilter] = useState<"all" | "matched" | "new" | "contacted" | "converted">("all");
+  const [leadFilter, setLeadFilter] = useState<"all" | "new" | "contacted" | "converted">("all");
   const [deletingLeadId, setDeletingLeadId] = useState<string | null>(null);
 
   const loadData = async () => {
@@ -234,7 +234,7 @@ export function AdminOffersManager() {
   };
 
   const handleDeleteLead = async (id: string) => {
-    if (!confirm("هل تريد حذف هذا الطلب من قائمة السعر المتوقع؟")) return;
+    if (!confirm("هل تريد حذف هذا الطلب من قائمة تنبيهات العروض؟")) return;
     setDeletingLeadId(id);
     try {
       const res = await fetch(`/api/admin/offer-leads?id=${encodeURIComponent(id)}`, {
@@ -249,30 +249,6 @@ export function AdminOffersManager() {
     }
   };
 
-  const getMatchInfo = (lead: OfferPriceLead) => {
-    const activeOffer = courseOfferMap.get(lead.course_slug);
-    const targetOfferPrice =
-      settings.hasActiveOffers && activeOffer?.enabled && activeOffer.offerPrice > 0
-        ? activeOffer.offerPrice
-        : null;
-
-    if (!targetOfferPrice) {
-      return { matched: false, close: false, targetOfferPrice: null };
-    }
-    const matched = lead.expected_price >= targetOfferPrice;
-    const close = !matched && targetOfferPrice <= lead.expected_price * 1.12;
-    return { matched, close, targetOfferPrice };
-  };
-
-  const matchedCount = useMemo(
-    () => leads.filter((l) => {
-      const info = getMatchInfo(l);
-      return info.matched || info.close;
-    }).length,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [leads, settings]
-  );
-
   const filteredLeads = useMemo(() => {
     return leads.filter((l) => {
       if (leadSearch.trim()) {
@@ -284,17 +260,12 @@ export function AdminOffersManager() {
         if (!hit) return false;
       }
 
-      if (leadFilter === "matched") {
-        const info = getMatchInfo(l);
-        return info.matched || info.close;
-      }
       if (leadFilter !== "all" && l.status !== leadFilter) {
         return false;
       }
       return true;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leads, leadSearch, leadFilter, settings]);
+  }, [leads, leadSearch, leadFilter]);
 
   const cleanWaPhone = (phone: string) => {
     const digits = phone.replace(/[^0-9]/g, "");
@@ -308,10 +279,10 @@ export function AdminOffersManager() {
         <div>
           <h2 className="text-xl font-black text-[var(--gsm-navy)] flex items-center gap-2">
             <Flame className="h-5 w-5 text-[var(--gsm-red)]" />
-            <span>إدارة صفحة العروض والخصومات وطلبات السعر المتوقع</span>
+            <span>إدارة صفحة العروض والخصومات وقائمة تنبيهات العروض</span>
           </h2>
           <p className="text-xs text-gray-600 mt-1">
-            تحكم في تفعيل أو إيقاف العروض السريعة، عدّل الأسعار والمقاعد، وتابع العملاء المسجلين بأسعارهم المقترحة.
+            تحكم في تفعيل أو إيقاف العروض السريعة، عدّل الأسعار والمقاعد، وتابع المسجلين ليصلهم إشعار عند نزول خصم كبير.
           </p>
         </div>
 
@@ -361,7 +332,7 @@ export function AdminOffersManager() {
           }`}
         >
           <BellRing className="h-4 w-4 text-amber-600" />
-          <span>طلبات السعر المتوقع</span>
+          <span>قائمة تنبيهات العروض</span>
           <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-black text-amber-900">
             {leads.length}
           </span>
@@ -432,7 +403,7 @@ export function AdminOffersManager() {
                 <p className="text-xs text-gray-600 mt-1">
                   {settings.hasActiveOffers
                     ? "الزوار يرون العروض النشطة والعدّاد التنازلي وأسعار الخصم على صفحة /offers."
-                    : "الزوار يرون الأسعار الرسمية للكورسات وشرح نظام العروض السريعة مع نموذج تسجيل السعر المتوقع."}
+                    : "الزوار يرون الأسعار الحالية للكورسات ونموذج التنبيه عند نزول خصم كبير."}
                 </p>
               </div>
 
@@ -481,6 +452,18 @@ export function AdminOffersManager() {
                   className="h-4 w-4 rounded accent-[var(--gsm-blue)] cursor-pointer"
                 />
                 <span>إظهار شريط المقاعد العام في هيرو صفحة /offers</span>
+              </label>
+
+              <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-gray-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.allowAlertSignup !== false}
+                  onChange={(e) =>
+                    setSettings((prev) => ({ ...prev, allowAlertSignup: e.target.checked }))
+                  }
+                  className="h-4 w-4 rounded accent-emerald-600 cursor-pointer"
+                />
+                <span>إظهار نموذج &quot;نبّهني عند نزول خصم كبير&quot; في صفحة /offers</span>
               </label>
             </div>
           </div>
@@ -941,21 +924,23 @@ export function AdminOffersManager() {
           </div>
         </div>
       ) : (
-        /* SUB-TAB B: PRICE ALERT LEADS CRM */
+        /* SUB-TAB B: DISCOUNT ALERT LEADS CRM */
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="rounded-2xl border border-gray-200 bg-white p-4">
-              <span className="text-xs font-bold text-gray-500">إجمالي المسجلين للسعر المتوقع</span>
+              <span className="text-xs font-bold text-gray-500">إجمالي المسجلين للتنبيهات</span>
               <p className="mt-1 text-2xl font-black text-[var(--gsm-navy)]">{leads.length}</p>
             </div>
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-              <span className="text-xs font-bold text-emerald-700">🎯 عملاء مطابقون/قريبون للعرض الحالي</span>
-              <p className="mt-1 text-2xl font-black text-emerald-800">{matchedCount}</p>
-            </div>
             <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
-              <span className="text-xs font-bold text-amber-800">🆕 طلبات جديدة بانتظار التواصل</span>
+              <span className="text-xs font-bold text-amber-800">🆕 طلبات جديدة بانتظار التنبيه</span>
               <p className="mt-1 text-2xl font-black text-amber-900">
                 {leads.filter((l) => l.status === "new").length}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+              <span className="text-xs font-bold text-emerald-700">✅ تم الحجز / التواصل</span>
+              <p className="mt-1 text-2xl font-black text-emerald-800">
+                {leads.filter((l) => l.status !== "new").length}
               </p>
             </div>
           </div>
@@ -979,7 +964,6 @@ export function AdminOffersManager() {
               className="rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs font-bold text-gray-700 outline-none"
             >
               <option value="all">عرض الكل ({leads.length})</option>
-              <option value="matched">🎯 مطابق للعرض الحالي ({matchedCount})</option>
               <option value="new">🆕 جديد</option>
               <option value="contacted">📞 تم التواصل</option>
               <option value="converted">✅ تم الحجز</option>
@@ -994,21 +978,20 @@ export function AdminOffersManager() {
           ) : (
             <div className="space-y-3">
               {filteredLeads.map((lead) => {
-                const match = getMatchInfo(lead);
-                const waText = match.targetOfferPrice
-                  ? `أهلاً ${lead.full_name} 👋، بخصوص تسجيلك في أكاديمية GSM مصر على "${lead.course_title}" بسعر متوقع ${lead.expected_price} جنيه — يسعدنا إبلاغك بتوفر عرض مؤقت الآن بسعر ${match.targetOfferPrice} جنيه! هل تحب نحجز لك مقعدك قبل انتهاء العرض؟`
-                  : `أهلاً ${lead.full_name} 👋، معك أكاديمية GSM مصر بخصوص طلبك على "${lead.course_title}" (السعر المقترح ${lead.expected_price} جنيه).`;
+                const activeOffer = courseOfferMap.get(lead.course_slug);
+                const currentOfferPrice =
+                  settings.hasActiveOffers && activeOffer?.enabled && activeOffer.offerPrice > 0
+                    ? activeOffer.offerPrice
+                    : null;
+
+                const waText = currentOfferPrice
+                  ? `أهلاً ${lead.full_name} 👋، معك أكاديمية GSM مصر — كنت قد سجلت معنا ليصلك إشعار عند نزول خصم كبير على "${lead.course_title}"، ويسعدنا إبلاغك أن الكورس عليه الآن عرض خاص بسعر ${currentOfferPrice} جنيه بدلاً من ${lead.official_price} جنيه لفترة محدودة! هل تحب حجز مقعدك؟`
+                  : `أهلاً ${lead.full_name} 👋، معك أكاديمية GSM مصر بخصوص تسجيلك في تنبيهات العروض على "${lead.course_title}".`;
 
                 return (
                   <div
                     key={lead.id}
-                    className={`rounded-2xl border bg-white p-4 shadow-xs transition ${
-                      match.matched
-                        ? "border-emerald-300 ring-1 ring-emerald-400/30"
-                        : match.close
-                          ? "border-amber-300"
-                          : "border-gray-200"
-                    }`}
+                    className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs transition"
                   >
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                       <div className="space-y-1.5">
@@ -1016,14 +999,9 @@ export function AdminOffersManager() {
                           <h4 className="font-black text-base text-[var(--gsm-navy)]">
                             {lead.full_name}
                           </h4>
-                          {match.matched && (
-                            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-black text-emerald-800">
-                              🎯 مطابق للعرض ({match.targetOfferPrice} ج.م)
-                            </span>
-                          )}
-                          {match.close && (
-                            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-black text-amber-800">
-                              🔥 قريب من العرض ({match.targetOfferPrice} ج.م)
+                          {currentOfferPrice && (
+                            <span className="rounded-full bg-red-50 border border-red-200 px-2.5 py-0.5 text-[11px] font-black text-red-700">
+                              🔥 يوجد عرض حالي: {currentOfferPrice} ج.م
                             </span>
                           )}
                         </div>
@@ -1033,10 +1011,7 @@ export function AdminOffersManager() {
                             📚 {lead.course_title}
                           </span>
                           <span>
-                            • السعر الرسمي: <b>{lead.official_price} ج.م</b>
-                          </span>
-                          <span className="rounded-lg bg-red-50 px-2 py-0.5 font-black text-[var(--gsm-red)]">
-                            السعر المتوقع: {lead.expected_price} ج.م
+                            • السعر وقت التسجيل: <b>{lead.official_price} ج.م</b>
                           </span>
                         </div>
 
@@ -1089,7 +1064,7 @@ export function AdminOffersManager() {
                           className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition"
                         >
                           <MessageCircle className="h-3.5 w-3.5" />
-                          <span>واتساب بالعرض</span>
+                          <span>إبلاغه بالعرض واتساب</span>
                         </a>
 
                         <a

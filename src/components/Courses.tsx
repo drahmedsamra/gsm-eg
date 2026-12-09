@@ -55,8 +55,8 @@ export function Courses({ initialCourses, offersSettings }: CoursesProps) {
                     ? "🔥 عروض فلاش متاحة الآن لفترة محدودة — اضغط لمشاهدة العروض والخصومات!"
                     : "🔥 Limited-time flash offers live now — Click to view Offers & Discounts!"
                   : locale === "ar"
-                    ? "🎯 تابع أحدث الأسعار وسجّل السعر المناسب لك في صفحة العروض والخصومات!"
-                    : "🎯 Check prices & set your expected budget on the Offers & Discounts page!"}
+                    ? "🔔 تابع أحدث الأسعار وسجّل بياناتك ليصلك تنبيه عند نزول خصم كبير!"
+                    : "🔔 Check current pricing & sign up for big discount alerts!"}
               </span>
             </Link>
           </div>

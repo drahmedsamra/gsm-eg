@@ -42,7 +42,6 @@ export async function POST(req: Request) {
     const courseSlug = String(body.course_slug || "").trim();
     const courseTitle = String(body.course_title || "").trim();
     const officialPrice = Number(body.official_price) || 0;
-    const expectedPrice = Number(body.expected_price) || 0;
     const preferredContactRaw = String(body.preferred_contact || "whatsapp");
     const preferredContact: "whatsapp" | "call" | "both" =
       preferredContactRaw === "call" || preferredContactRaw === "both"
@@ -57,21 +56,13 @@ export async function POST(req: Request) {
       );
     }
 
-    if (expectedPrice <= 0) {
-      return NextResponse.json(
-        { success: false, error: "يرجى تحديد السعر المتوقع أو الأقصى المناسب لك." },
-        { status: 400 }
-      );
-    }
-
-    // 1. Save into offer price leads store
+    // 1. Save into offer leads store
     const saved = await addOfferPriceLead({
       full_name: fullName,
       phone,
       course_slug: courseSlug,
       course_title: courseTitle || courseSlug,
       official_price: officialPrice,
-      expected_price: expectedPrice,
       preferred_contact: preferredContact,
       notes: notes || undefined,
     });
@@ -87,7 +78,7 @@ export async function POST(req: Request) {
     try {
       await supabase.from("leads").insert([
         {
-          full_name: `${fullName} (سعر مقترح: ${expectedPrice} ج.م - ${courseTitle || courseSlug})`,
+          full_name: `${fullName} (تنبيه خصومات: ${courseTitle || courseSlug})`,
           phone,
         },
       ]);
@@ -95,23 +86,23 @@ export async function POST(req: Request) {
       console.error("OFFER LEAD BACKUP ERROR:", dbErr);
     }
 
-    // 3. Check if an active offer currently matches or is within 10% of expected price
-    let matchedOffer: { matched: boolean; offerPrice?: number } = { matched: false };
+    // 3. Check if an active discount offer currently exists on this course
+    let activeOffer: { active: boolean; offerPrice?: number } = { active: false };
     try {
       const settings = await getOffersSettings();
       if (settings.hasActiveOffers) {
-        const activeCourseOffer = settings.courseOffers.find(
+        const courseOffer = settings.courseOffers.find(
           (o) => o.courseSlug === courseSlug && o.enabled && o.offerPrice > 0
         );
-        if (activeCourseOffer && activeCourseOffer.offerPrice <= expectedPrice * 1.1) {
-          matchedOffer = {
-            matched: true,
-            offerPrice: activeCourseOffer.offerPrice,
+        if (courseOffer) {
+          activeOffer = {
+            active: true,
+            offerPrice: courseOffer.offerPrice,
           };
         }
       }
     } catch {
-      // Ignore match check failure
+      // Ignore check failure
     }
 
     // 4. Send email notification via Resend (best-effort)
@@ -130,22 +121,21 @@ export async function POST(req: Request) {
         await resend.emails.send({
           from: "GSM Academy <send@gsm-eg.com>",
           to: ["drahmedsamra@gmail.com", "nabilamostafa112@gmail.com"],
-          subject: `طلب عرض وسعر متوقع جديد - ${fullName} (${expectedPrice} ج.م)`,
+          subject: `طلب تنبيه خصومات جديد - ${fullName} (${courseTitle || courseSlug})`,
           html: `
             <div style="font-family: Arial, sans-serif; direction: rtl; padding: 24px; background: #f8fafc;">
               <div style="max-width: 600px; margin: auto; background: #ffffff; border-radius: 20px; padding: 28px; border: 1px solid #e5e7eb;">
-                <h2 style="margin-top: 0; color: #06004f;">🎯 تسجيل جديد في صفحة العروض والخصومات</h2>
-                <p style="color: #475569;">سجّل متدرب مهتم السعر الأقصى المناسب له للتواصل معه عند توفر عرض قريب:</p>
+                <h2 style="margin-top: 0; color: #06004f;">🔔 تسجيل جديد لتنبيهات العروض والخصومات</h2>
+                <p style="color: #475569;">سجّل متدرب مهتم بياناته ليصله إشعار عند توفر خصم كبير:</p>
                 <table style="width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px;">
                   <tr><td style="padding: 8px; border-bottom: 1px solid #f1f5f9; font-weight: bold;">الاسم:</td><td style="padding: 8px; border-bottom: 1px solid #f1f5f9;">${fullName}</td></tr>
                   <tr><td style="padding: 8px; border-bottom: 1px solid #f1f5f9; font-weight: bold;">رقم الهاتف:</td><td style="padding: 8px; border-bottom: 1px solid #f1f5f9;" dir="ltr">${phone}</td></tr>
                   <tr><td style="padding: 8px; border-bottom: 1px solid #f1f5f9; font-weight: bold;">الكورس المطلوب:</td><td style="padding: 8px; border-bottom: 1px solid #f1f5f9;">${courseTitle || courseSlug}</td></tr>
-                  <tr><td style="padding: 8px; border-bottom: 1px solid #f1f5f9; font-weight: bold;">السعر الرسمي الحالي:</td><td style="padding: 8px; border-bottom: 1px solid #f1f5f9;">${officialPrice} جنيه</td></tr>
-                  <tr><td style="padding: 8px; border-bottom: 1px solid #f1f5f9; font-weight: bold; color: #d50000;">السعر المتوقع / الأقصى للعميل:</td><td style="padding: 8px; border-bottom: 1px solid #f1f5f9; font-weight: bold; color: #d50000;">${expectedPrice} جنيه</td></tr>
-                  <tr><td style="padding: 8px; border-bottom: 1px solid #f1f5f9; font-weight: bold;">طريقة التواصل:</td><td style="padding: 8px; border-bottom: 1px solid #f1f5f9;">${contactLabel}</td></tr>
+                  <tr><td style="padding: 8px; border-bottom: 1px solid #f1f5f9; font-weight: bold;">السعر الحالي:</td><td style="padding: 8px; border-bottom: 1px solid #f1f5f9;">${officialPrice} جنيه</td></tr>
+                  <tr><td style="padding: 8px; border-bottom: 1px solid #f1f5f9; font-weight: bold;">طريقة التنبيه المفضلة:</td><td style="padding: 8px; border-bottom: 1px solid #f1f5f9;">${contactLabel}</td></tr>
                   ${notes ? `<tr><td style="padding: 8px; border-bottom: 1px solid #f1f5f9; font-weight: bold;">ملاحظات:</td><td style="padding: 8px; border-bottom: 1px solid #f1f5f9;">${notes}</td></tr>` : ""}
                 </table>
-                <a href="https://wa.me/${waPhone}" style="display: inline-block; background: #16a34a; color: #ffffff; padding: 12px 20px; border-radius: 12px; text-decoration: none; font-weight: bold;">تواصل مع العميل على واتساب</a>
+                <a href="https://wa.me/${waPhone}" style="display: inline-block; background: #16a34a; color: #ffffff; padding: 12px 20px; border-radius: 12px; text-decoration: none; font-weight: bold;">تواصل عبر واتساب</a>
               </div>
             </div>
           `,
@@ -158,7 +148,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       lead: saved.lead,
-      matchedOffer,
+      activeOffer,
     });
   } catch (err) {
     console.error("POST /api/offer-leads error:", err);
