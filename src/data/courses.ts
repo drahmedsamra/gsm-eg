@@ -1,5 +1,5 @@
 import type { LocalizedString } from "@/lib/i18n/types";
-import { supabase } from "@/lib/supabase";
+import { getMergedCoursesRaw } from "@/lib/coursesStore";
 
 export type Course = {
   id: string;
@@ -146,18 +146,14 @@ export const slugAliases: Record<string, string> = {
 };
 
 /**
- * Single Source of Truth: Fetch published courses from Supabase
+ * Single Source of Truth: Fetch published courses merged with cloud overrides
  * with seamless fallback to static data if Supabase is offline.
  */
 export async function getCourses(): Promise<Course[]> {
   try {
-    const { data, error } = await supabase
-      .from("courses")
-      .select("*")
-      .eq("published", true)
-      .order("created_at", { ascending: true });
+    const data = await getMergedCoursesRaw(true);
 
-    if (!error && data && data.length > 0) {
+    if (data && data.length > 0) {
       return data.map((item) => {
         const slug = item.slug || item.id;
         const matchingStatic = staticCourses.find(

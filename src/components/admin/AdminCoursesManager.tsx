@@ -75,7 +75,7 @@ export function AdminCoursesManager() {
   const fetchCourses = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/courses");
+      const res = await fetch("/api/admin/courses", { cache: "no-store" });
       const data = await res.json();
       if (res.ok && data.success) {
         setCourses(data.courses || []);
@@ -91,7 +91,7 @@ export function AdminCoursesManager() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/admin/courses")
+    fetch("/api/admin/courses", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (!active) return;
@@ -247,6 +247,16 @@ export function AdminCoursesManager() {
 
       if (res.ok && data.success) {
         setIsModalOpen(false);
+        if (data.course) {
+          setCourses((prev) => {
+            if (isEdit) {
+              return prev.map((c) =>
+                c.id === data.course.id || c.slug === data.course.slug ? data.course : c
+              );
+            }
+            return [...prev, data.course];
+          });
+        }
         setFeedback({
           type: "success",
           text: isEdit ? "تم تحديث بيانات الكورس بنجاح!" : "تمت إضافة الكورس الجديد بنجاح!",
