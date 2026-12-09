@@ -64,7 +64,7 @@ export function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="relative overflow-hidden border-t border-white/10 bg-gsm-navy pt-14 pb-6 text-white">
+    <footer className="relative overflow-hidden border-t border-white/10 bg-gsm-navy pt-8 pb-20 sm:pt-12 sm:pb-6 text-white">
 
       {/* Glow */}
       <div
@@ -74,29 +74,30 @@ export function Footer() {
 
       <Container>
 
-        <div className="grid gap-12 text-center md:grid-cols-2 md:text-start lg:grid-cols-12">
+        <div className="grid gap-7 text-center md:grid-cols-2 md:gap-10 md:text-start lg:grid-cols-12">
 
           {/* Logo */}
           <div className="lg:col-span-4">
 
             <Link
-              href="#hero"
+              href="/#hero"
               className="inline-flex justify-center md:justify-start"
               aria-label="GSM Egypt Academy"
             >
-              <div className="rounded-2xl p-2 drop-shadow-[0_0_35px_rgba(255,255,255,0.85)]">
-                <GsmLogo height={70} />
+              <div className="rounded-2xl p-1 drop-shadow-[0_0_30px_rgba(255,255,255,0.8)]">
+                <GsmLogo height={56} />
               </div>
             </Link>
 
-            <p className="mx-auto mt-5 max-w-md text-center text-sm leading-8 text-white/75 md:mx-0 md:text-start">
+            <p className="mx-auto mt-3 max-w-md text-center text-xs sm:text-sm leading-6 sm:leading-7 text-white/75 md:mx-0 md:text-start">
               {t("footerDesc")}
             </p>
 
-            <div className="mt-7 flex justify-center md:justify-start">
+            <div className="mt-4 sm:mt-6 flex justify-center md:justify-start">
               <Button
                 href={siteConfig.whatsapp.href(locale)}
                 variant="primary"
+                size="sm"
               >
                 {t("bookNow")}
               </Button>
@@ -110,18 +111,18 @@ export function Footer() {
             aria-label={t("quickLinks")}
           >
 
-            <h3 className="text-base font-bold text-white">
+            <h3 className="text-sm sm:text-base font-bold text-white">
               {t("quickLinks")}
             </h3>
 
-            <ul className="mt-5 space-y-3">
+            <ul className="mt-3 sm:mt-4 grid grid-cols-2 gap-x-4 gap-y-2 md:block md:space-y-2.5">
 
               {navItems.map((link) => (
                 <li key={link.href}>
 
                   <Link
-                    href={link.href}
-                    className="text-sm text-white/70 transition-colors hover:text-white"
+                    href={link.href.startsWith("#") ? `/${link.href}` : link.href}
+                    className="text-xs sm:text-sm text-white/75 transition-colors hover:text-white"
                   >
                     {pick(locale, navLabels[link.key])}
                   </Link>
@@ -131,8 +132,8 @@ export function Footer() {
 
               <li>
                 <Link
-                  href="#inquiry"
-                  className="text-sm text-white/70 transition-colors hover:text-white"
+                  href="/#inquiry"
+                  className="text-xs sm:text-sm text-white/75 transition-colors hover:text-white"
                 >
                   {t("formTitle")}
                 </Link>
@@ -145,11 +146,11 @@ export function Footer() {
           {/* Contact */}
           <div className="lg:col-span-3">
 
-            <h3 className="text-base font-bold text-white">
+            <h3 className="text-sm sm:text-base font-bold text-white">
               {t("contactUs")}
             </h3>
 
-            <ul className="mt-5 space-y-3 text-sm leading-7 text-white/70">
+            <ul className="mt-3 sm:mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:text-sm leading-6 text-white/75 md:block md:space-y-2.5">
 
               <li>
                 <a
@@ -164,19 +165,20 @@ export function Footer() {
 
               <li>
                 <a
+                  href={`tel:${siteConfig.phone.replace(/\s/g, "")}`}
+                  className="hover:text-white"
+                  dir="ltr"
+                >
+                  {siteConfig.phone}
+                </a>
+              </li>
+
+              <li className="truncate">
+                <a
                   href={`mailto:${siteConfig.email}`}
                   className="hover:text-white"
                 >
                   {siteConfig.email}
-                </a>
-              </li>
-
-              <li>
-                <a
-                  href={`tel:${siteConfig.phone.replace(/\s/g, "")}`}
-                  className="hover:text-white"
-                >
-                  {siteConfig.phone}
                 </a>
               </li>
 
@@ -191,11 +193,11 @@ export function Footer() {
           {/* Social */}
           <div className="lg:col-span-2">
 
-            <h3 className="text-base font-bold text-white">
+            <h3 className="text-sm sm:text-base font-bold text-white">
               {t("followUs")}
             </h3>
 
-            <ul className="mt-5 flex justify-center gap-3 md:justify-start">
+            <ul className="mt-3 sm:mt-4 flex justify-center gap-2.5 md:justify-start">
 
               {socialLinks.map((social) => (
                 <li key={social.name}>
@@ -204,7 +206,7 @@ export function Footer() {
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white shadow-lg backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:bg-white hover:text-gsm-navy hover:shadow-2xl"
+                    className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-white/10 text-white shadow-lg backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:bg-white hover:text-gsm-navy hover:shadow-2xl"
                     aria-label={social.name}
                   >
                     <SocialIcon icon={social.icon} />
@@ -220,14 +222,14 @@ export function Footer() {
         </div>
 
         {/* Bottom */}
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 text-center sm:flex-row">
+        <div className="mt-6 sm:mt-9 flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-4 sm:pt-5 text-center sm:flex-row">
 
-          <p className="text-sm text-white/60">
+          <p className="text-xs sm:text-sm text-white/60">
             © {year} GSM Egypt Academy.{" "}
             {t("rights")}
           </p>
 
-          <p className="font-en text-xs text-white/50">
+          <p className="font-en text-[11px] sm:text-xs text-white/50">
             GSM International Academy — Engineering & Technology Education
           </p>
 
