@@ -100,8 +100,8 @@ export function Hero() {
 
           </div>
 
-          {/* Hero Image (appears below headline & CTA on mobile for better conversions) */}
-          <div className="lg:order-last">
+          {/* Hero Image */}
+          <div className="order-first lg:order-last">
             <HeroVisual locale={locale} />
           </div>
 
