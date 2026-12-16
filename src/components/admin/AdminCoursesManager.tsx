@@ -22,6 +22,7 @@ import {
   Clock,
   Camera,
   UploadCloud,
+  Home,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { convertImageToWebp } from "@/lib/imageWebp";
@@ -36,6 +37,7 @@ export interface CourseDbItem {
   price: number;
   duration?: string;
   published: boolean;
+  featured_on_home?: boolean;
   created_at?: string;
 }
 
@@ -68,6 +70,7 @@ export function AdminCoursesManager() {
     duration: "30 ساعة تدريبية",
     thumbnail: "",
     published: true,
+    featured_on_home: false,
   });
 
   const fetchCourses = useCallback(async () => {
@@ -187,6 +190,7 @@ export function AdminCoursesManager() {
       duration: "32 ساعة تدريبية",
       thumbnail: "",
       published: true,
+      featured_on_home: false,
     });
     setIsModalOpen(true);
   };
@@ -204,6 +208,7 @@ export function AdminCoursesManager() {
       duration: c.duration || "30 ساعة تدريبية",
       thumbnail: c.thumbnail || "",
       published: c.published !== false,
+      featured_on_home: Boolean(c.featured_on_home),
     });
     setIsModalOpen(true);
   };
@@ -212,6 +217,18 @@ export function AdminCoursesManager() {
     e.preventDefault();
     if (!form.title.trim() || !form.slug.trim()) {
       alert("اسم الكورس والرابط (Slug) حقول إجبارية");
+      return;
+    }
+
+    const otherFeaturedCount = courses.filter(
+      (c) =>
+        Boolean(c.featured_on_home) &&
+        c.id !== editingCourse?.id &&
+        c.slug !== editingCourse?.slug
+    ).length;
+
+    if (form.featured_on_home && otherFeaturedCount >= 3) {
+      alert("الحد الأقصى 3 كورسات فقط في الصفحة الرئيسية! ألغِ ظهور أحد الكورسات الأخرى أولاً.");
       return;
     }
 
@@ -228,6 +245,7 @@ export function AdminCoursesManager() {
       duration: form.duration.trim(),
       thumbnail: form.thumbnail.trim() || null,
       published: form.published,
+      featured_on_home: form.featured_on_home,
     };
 
     try {
@@ -302,6 +320,53 @@ export function AdminCoursesManager() {
     }
   };
 
+  // Quick Toggle Featured on Homepage (Max 3)
+  const handleToggleFeaturedOnHome = async (course: CourseDbItem) => {
+    const nextValue = !course.featured_on_home;
+    const currentFeaturedCount = courses.filter((c) => Boolean(c.featured_on_home)).length;
+
+    if (nextValue && currentFeaturedCount >= 3) {
+      setFeedback({
+        type: "error",
+        text: "الحد الأقصى 3 كورسات فقط في الصفحة الرئيسية! ألغِ ظهور أحد الكورسات الأخرى من الرئيسية أولاً.",
+      });
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/admin/courses", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: course.id,
+          slug: course.slug,
+          featured_on_home: nextValue,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setCourses((prev) =>
+          prev.map((c) =>
+            c.id === course.id || c.slug === course.slug
+              ? { ...c, featured_on_home: nextValue }
+              : c
+          )
+        );
+        setFeedback({
+          type: "success",
+          text: nextValue
+            ? `تم تثبيت كورس (${course.title}) للظهور في الصفحة الرئيسية`
+            : `تمت إزالة كورس (${course.title}) من الصفحة الرئيسية (سيظل متاحاً في صفحة الكورسات)`,
+        });
+        setTimeout(() => setFeedback(null), 3500);
+      } else {
+        setFeedback({ type: "error", text: data.error || "فشل تحديث حالة الظهور في الرئيسية" });
+      }
+    } catch {
+      setFeedback({ type: "error", text: "تعذر الاتصال بالخادم" });
+    }
+  };
+
   // Delete Course
   const handleConfirmDelete = async () => {
     if (!deletingCourse) return;
@@ -337,6 +402,8 @@ export function AdminCoursesManager() {
     setTimeout(() => setCopiedSql(false), 3000);
   };
 
+  const featuredCount = courses.filter((c) => Boolean(c.featured_on_home)).length;
+
   const filteredCourses = courses.filter((c) => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase().trim();
@@ -357,8 +424,27 @@ export function AdminCoursesManager() {
             <span>إدارة وتعديل الكورسات التدريبية</span>
           </h2>
           <p className="text-xs text-gray-500 mt-1">
-            عدّل الأسعار، الخصومات، مدد التدريب، أو أضف دورة تدريبية جديدة لتظهر فورياً في الموقع
+            عدّل الأسعار، الخصومات، مدد التدريب، أو حدد حتى 3 كورسات للظهور في الصفحة الرئيسية
           </p>
+          <div className="mt-2 inline-flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border ${
+                featuredCount > 0
+                  ? "bg-white text-[var(--gsm-navy)] border-blue-200"
+                  : "bg-amber-50 text-amber-800 border-amber-200"
+              }`}
+            >
+              <Home className="h-3.5 w-3.5 text-[var(--gsm-blue)]" />
+              <span>
+                الظهور في الرئيسية: {featuredCount} / 3
+              </span>
+            </span>
+            {featuredCount === 0 && (
+              <span className="text-[11px] font-medium text-gray-500">
+                (تلقائياً يتم عرض أول 3 كورسات منشورة حتى تحدد اختياراتك)
+              </span>
+            )}
+          </div>
         </div>
 
         <button
@@ -540,6 +626,30 @@ export function AdminCoursesManager() {
                             <span>مسودة / مخفي</span>
                           </>
                         )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleFeaturedOnHome(c)}
+                        title={
+                          c.featured_on_home
+                            ? "انقر لإزالة الكورس من الصفحة الرئيسية"
+                            : "انقر لتثبيت الكورس في الصفحة الرئيسية (حد أقصى 3)"
+                        }
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold cursor-pointer transition border ${
+                          c.featured_on_home
+                            ? "bg-blue-50 text-[var(--gsm-blue)] border-blue-200 hover:bg-blue-100"
+                            : "bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100"
+                        }`}
+                      >
+                        <Home
+                          className={`h-3 w-3 ${
+                            c.featured_on_home ? "text-[var(--gsm-blue)]" : "text-gray-400"
+                          }`}
+                        />
+                        <span>
+                          {c.featured_on_home ? "ظاهر في الرئيسية" : "إظهار في الرئيسية"}
+                        </span>
                       </button>
                     </div>
 
@@ -867,7 +977,7 @@ export function AdminCoursesManager() {
                 )}
               </div>
 
-              <div className="pt-2">
+              <div className="pt-2 space-y-2.5">
                 <label className="flex items-center gap-2 text-sm font-bold text-gray-700 cursor-pointer select-none">
                   <input
                     type="checkbox"
@@ -876,6 +986,21 @@ export function AdminCoursesManager() {
                     className="h-4 w-4 rounded border-gray-300 text-[var(--gsm-blue)] focus:ring-[var(--gsm-blue)] cursor-pointer"
                   />
                   <span>نشر الكورس وتفعيله في الموقع فوراً</span>
+                </label>
+
+                <label className="flex items-center gap-2 text-sm font-bold text-[var(--gsm-navy)] cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={form.featured_on_home}
+                    onChange={(e) =>
+                      setForm({ ...form, featured_on_home: e.target.checked })
+                    }
+                    className="h-4 w-4 rounded border-gray-300 text-[var(--gsm-blue)] focus:ring-[var(--gsm-blue)] cursor-pointer"
+                  />
+                  <span>
+                    إظهار في الصفحة الرئيسية (حد أقصى 3 كورسات — المحدد حالياً:{" "}
+                    {featuredCount}/3)
+                  </span>
                 </label>
               </div>
 

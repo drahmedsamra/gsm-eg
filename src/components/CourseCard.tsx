@@ -74,8 +74,12 @@ export function CourseCard({ course, offersSettings, serverNow }: CourseCardProp
         accentMap[course.accent]
       )}
     >
-      {/* Thumbnail Area */}
-      <div className="relative aspect-[16/10] overflow-hidden bg-gray-100">
+      {/* Thumbnail Area (clickable -> opens course details) */}
+      <Link
+        href={`/courses/${course.slug}`}
+        aria-label={title}
+        className="relative block aspect-[16/10] overflow-hidden bg-gray-100"
+      >
         {course.thumbnail ? (
           <Image
             src={course.thumbnail}
@@ -114,7 +118,7 @@ export function CourseCard({ course, offersSettings, serverNow }: CourseCardProp
             {isAr ? `وفر ${resolved.savings} جنيه` : `Save EGP ${resolved.savings}`}
           </span>
         )}
-      </div>
+      </Link>
 
       {/* Content Area */}
       <div className="flex flex-1 flex-col p-6">

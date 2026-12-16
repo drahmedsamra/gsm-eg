@@ -45,6 +45,7 @@ export async function POST(req: Request) {
       duration,
       thumbnail,
       published,
+      featured_on_home,
     } = body;
 
     if (!title || !slug) {
@@ -54,8 +55,27 @@ export async function POST(req: Request) {
       );
     }
 
-    const payload = {
-      slug: String(slug).trim().toLowerCase().replace(/\s+/g, "-"),
+    const normalizedSlug = String(slug).trim().toLowerCase().replace(/\s+/g, "-");
+    const wantFeatured = featured_on_home === true;
+
+    if (wantFeatured) {
+      const currentCourses = await getMergedCoursesRaw(false);
+      const otherFeaturedCount = currentCourses.filter(
+        (c) => c.featured_on_home === true && c.slug !== normalizedSlug
+      ).length;
+      if (otherFeaturedCount >= 3) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "الحد الأقصى 3 كورسات في الصفحة الرئيسية — قم بإلغاء تحديد كورس آخر أولاً",
+          },
+          { status: 400 }
+        );
+      }
+    }
+
+    const sqlPayload = {
+      slug: normalizedSlug,
       title: String(title).trim(),
       short_description: short_description?.trim() || "",
       long_description: long_description?.trim() || "",
@@ -66,15 +86,33 @@ export async function POST(req: Request) {
       published: published !== undefined ? Boolean(published) : true,
     };
 
-    const { data, error } = await supabase.from("courses").insert([payload]).select();
+    const overridePayload = {
+      ...sqlPayload,
+      ...(featured_on_home !== undefined ? { featured_on_home: Boolean(featured_on_home) } : {}),
+    };
+
+    const { data, error } = await supabase.from("courses").insert([sqlPayload]).select();
 
     if (!error && data && data.length > 0) {
+      if (featured_on_home !== undefined) {
+        await saveCourseUpdateFallback(data[0].slug || normalizedSlug, {
+          featured_on_home: Boolean(featured_on_home),
+        });
+      }
       revalidateSiteCourses();
-      return NextResponse.json({ success: true, course: data[0] });
+      return NextResponse.json({
+        success: true,
+        course: {
+          ...data[0],
+          ...(featured_on_home !== undefined
+            ? { featured_on_home: Boolean(featured_on_home) }
+            : {}),
+        },
+      });
     }
 
     // Fallback cleanly to Cloud Overrides Store when SQL RLS blocks INSERT
-    const fallback = await saveNewCourseFallback(payload);
+    const fallback = await saveNewCourseFallback(overridePayload);
     if (!fallback.ok) {
       return NextResponse.json(
         { success: false, error: fallback.error || error?.message || "فشل حفظ الكورس الجديد" },
@@ -103,43 +141,72 @@ export async function PUT(req: Request) {
       duration,
       thumbnail,
       published,
+      featured_on_home,
     } = body;
 
     if (!id && !slug) {
       return NextResponse.json({ success: false, error: "معرف الكورس غير محدد" }, { status: 400 });
     }
 
-    const payload: Record<string, unknown> = {};
-    if (title !== undefined) payload.title = String(title).trim();
-    if (short_description !== undefined) payload.short_description = String(short_description).trim();
-    if (long_description !== undefined) payload.long_description = String(long_description).trim();
-    if (price !== undefined) payload.price = Number(price);
-    if (duration !== undefined) payload.duration = String(duration).trim();
-    if (thumbnail !== undefined) payload.thumbnail = thumbnail ? String(thumbnail).trim() : null;
-    if (published !== undefined) payload.published = Boolean(published);
-
-    let query = supabase.from("courses").update(payload);
-    if (id) {
-      query = query.eq("id", id);
-    } else {
-      query = query.eq("slug", slug);
+    if (featured_on_home === true) {
+      const currentCourses = await getMergedCoursesRaw(false);
+      const otherFeaturedCount = currentCourses.filter(
+        (c) =>
+          c.featured_on_home === true &&
+          c.id !== id &&
+          (!slug || c.slug !== slug)
+      ).length;
+      if (otherFeaturedCount >= 3) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "الحد الأقصى 3 كورسات في الصفحة الرئيسية — قم بإلغاء تحديد كورس آخر أولاً",
+          },
+          { status: 400 }
+        );
+      }
     }
 
-    const { data, error } = await query.select();
+    const sqlPayload: Record<string, unknown> = {};
+    if (title !== undefined) sqlPayload.title = String(title).trim();
+    if (short_description !== undefined) sqlPayload.short_description = String(short_description).trim();
+    if (long_description !== undefined) sqlPayload.long_description = String(long_description).trim();
+    if (price !== undefined) sqlPayload.price = Number(price);
+    if (duration !== undefined) sqlPayload.duration = String(duration).trim();
+    if (thumbnail !== undefined) sqlPayload.thumbnail = thumbnail ? String(thumbnail).trim() : null;
+    if (published !== undefined) sqlPayload.published = Boolean(published);
 
-    // Only treat SQL update as successful if at least 1 row was actually returned!
-    if (!error && data && data.length > 0) {
-      // Also clear/sync override so stale overrides don't mask DB values
-      await saveCourseUpdateFallback(String(slug || id), payload);
-      revalidateSiteCourses();
-      return NextResponse.json({ success: true, course: data[0] });
+    const overridePatch: Record<string, unknown> = { ...sqlPayload };
+    if (featured_on_home !== undefined) {
+      overridePatch.featured_on_home = Boolean(featured_on_home);
+    }
+
+    if (Object.keys(sqlPayload).length > 0) {
+      let query = supabase.from("courses").update(sqlPayload);
+      if (id) {
+        query = query.eq("id", id);
+      } else {
+        query = query.eq("slug", slug);
+      }
+
+      const { data, error } = await query.select();
+
+      // Only treat SQL update as successful if at least 1 row was actually returned!
+      if (!error && data && data.length > 0) {
+        await saveCourseUpdateFallback(String(slug || id), overridePatch);
+        revalidateSiteCourses();
+        return NextResponse.json({
+          success: true,
+          course: { ...data[0], ...overridePatch },
+        });
+      }
     }
 
     // Fallback seamlessly to Cloud Storage Overrides when SQL RLS prevents updating rows
-    const fallback = await saveCourseUpdateFallback(String(slug || id), payload);
+    const fallback = await saveCourseUpdateFallback(String(slug || id), overridePatch);
     if (!fallback.ok) {
       return NextResponse.json(
-        { success: false, error: fallback.error || error?.message || "فشل تحديث بيانات الكورس" },
+        { success: false, error: fallback.error || "فشل تحديث بيانات الكورس" },
         { status: 400 }
       );
     }

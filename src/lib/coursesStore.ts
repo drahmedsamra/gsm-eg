@@ -15,6 +15,7 @@ export interface StoredCourseRecord {
   old_price?: number | null;
   duration?: string;
   published?: boolean;
+  featured_on_home?: boolean;
   created_at?: string;
 }
 

@@ -15,6 +15,7 @@ export type Course = {
   price: LocalizedString;
   priceNumber: number;
   longDescription?: string;
+  featuredOnHome?: boolean;
 };
 
 // Fallback static courses (aligned with Supabase courses)
@@ -176,6 +177,8 @@ export async function getCourses(): Promise<Course[]> {
           },
           priceNumber: priceNum,
           longDescription: item.long_description,
+          featuredOnHome:
+            typeof item.featured_on_home === "boolean" ? item.featured_on_home : undefined,
         };
       });
     }
