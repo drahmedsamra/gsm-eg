@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { getCourses } from "@/data/courses";
-import { getOffersSettings } from "@/lib/offersStore";
+import { getOffersSettingsCached } from "@/lib/offersStore";
 import { OffersPageClient } from "@/components/OffersPageClient";
 import { Footer } from "@/components/Footer";
 import { FloatingActions } from "@/components/FloatingActions";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "العروض والخصومات وأسعار الكورسات | أكاديمية جي اس ام مصر",
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 
 export default async function OffersPage() {
   const [settings, courses] = await Promise.all([
-    getOffersSettings(),
+    getOffersSettingsCached(),
     getCourses(),
   ]);
 

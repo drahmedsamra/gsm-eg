@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
+import { notFound } from "next/navigation";
+import { CheckCircle2, MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
 import { getCourseBySlug, getCourseWhatsAppUrl } from "@/data/courses";
-import { getOffersSettings } from "@/lib/offersStore";
+import { getOffersSettingsCached } from "@/lib/offersStore";
 import { resolveCourseOffer } from "@/lib/offerResolver";
 import { UrgencyBadge } from "@/components/UrgencyBadge";
 import { OfferCountdown } from "@/components/OfferCountdown";
+import { Footer } from "@/components/Footer";
+import { FloatingActions } from "@/components/FloatingActions";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 type PageProps = {
   params: Promise<{
@@ -85,27 +88,11 @@ export default async function CoursePage({ params }: PageProps) {
   const { slug } = await params;
   const [course, offersSettings] = await Promise.all([
     getCourseBySlug(slug),
-    getOffersSettings(),
+    getOffersSettingsCached(),
   ]);
 
   if (!course) {
-    return (
-      <main className="mx-auto max-w-4xl px-4 py-36 text-center" dir="rtl">
-        <h1 className="text-3xl font-black text-[var(--gsm-navy)] mb-4">
-          عذرًا، الدورة التدريبية غير موجودة
-        </h1>
-        <p className="text-gray-500 mb-8">
-          قد يكون تم تغيير الرابط أو أن الدورة غير متاحة حاليًا.
-        </p>
-        <Link
-          href="/courses"
-          className="inline-flex items-center gap-2 rounded-xl bg-[var(--gsm-blue)] px-6 py-3 font-bold text-white transition hover:opacity-90"
-        >
-          <span>تصفح جميع الدورات التدريبية</span>
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      </main>
-    );
+    notFound();
   }
 
   const titleAr = typeof course.title === "string" ? course.title : course.title.ar;
@@ -177,6 +164,7 @@ export default async function CoursePage({ params }: PageProps) {
   };
 
   return (
+    <>
     <main className="mx-auto max-w-7xl px-4 pb-20 pt-32">
       <script
         type="application/ld+json"
@@ -342,5 +330,8 @@ export default async function CoursePage({ params }: PageProps) {
         </div>
       </div>
     </main>
+    <Footer />
+    <FloatingActions />
+    </>
   );
 }

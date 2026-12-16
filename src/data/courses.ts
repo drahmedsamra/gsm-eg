@@ -1,5 +1,5 @@
 import type { LocalizedString } from "@/lib/i18n/types";
-import { getMergedCoursesRaw } from "@/lib/coursesStore";
+import { getMergedCoursesCached } from "@/lib/coursesStore";
 
 export type Course = {
   id: string;
@@ -151,7 +151,7 @@ export const slugAliases: Record<string, string> = {
  */
 export async function getCourses(): Promise<Course[]> {
   try {
-    const data = await getMergedCoursesRaw(true);
+    const data = await getMergedCoursesCached(true);
 
     if (data && data.length > 0) {
       return data.map((item) => {

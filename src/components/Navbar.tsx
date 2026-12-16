@@ -18,7 +18,7 @@ import { t as pick } from "@/lib/i18n/types";
 import { cn } from "@/lib/utils";
 
 export function Navbar() {
-  const { locale, t } = useLocale();
+  const { locale, isRtl, t } = useLocale();
 
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -200,14 +200,16 @@ export function Navbar() {
         onClick={() => setMenuOpen(false)}
       />
 
-      {/* Mobile Menu */}
+      {/* Mobile Menu (opens cleanly from the hamburger button side in both RTL and LTR) */}
       <div
         id="mobile-menu"
         className={cn(
-          "fixed top-0 left-0 z-40 h-screen w-[85vw] max-w-[20rem] bg-white shadow-xl transition-transform duration-300 lg:hidden",
+          "fixed top-0 end-0 z-40 h-screen w-[85vw] max-w-[20rem] bg-white shadow-xl transition-transform duration-300 lg:hidden",
           menuOpen
             ? "translate-x-0"
-            : "-translate-x-[110%]",
+            : isRtl
+              ? "-translate-x-[110%]"
+              : "translate-x-[110%]",
         )}
       >
         <div className="flex h-full flex-col gap-6 overflow-y-auto p-6 pt-24">

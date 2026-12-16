@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { supabase } from "@/lib/supabase";
 import {
   getMergedCoursesRaw,
@@ -12,10 +12,12 @@ export const dynamic = "force-dynamic";
 
 function revalidateSiteCourses() {
   try {
+    revalidateTag("courses", "max");
     revalidatePath("/");
     revalidatePath("/courses");
     revalidatePath("/courses/[slug]", "page");
     revalidatePath("/offers");
+    revalidatePath("/sitemap.xml");
   } catch {
     // Ignore revalidate errors outside request context
   }

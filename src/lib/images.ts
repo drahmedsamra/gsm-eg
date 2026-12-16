@@ -27,8 +27,8 @@ export const defaultImages = {
     electronics: "/assets/images/courses-images/electronics.webp",
     kids: "/assets/images/courses-images/kids.webp",
     robotics: "/assets/images/courses-images/robot.webp",
-    ai: "/assets/images/courses-images/mobile-course-cover.webp",
-    programming: "/assets/images/courses-images/prog.webp",
+    ai: "/assets/images/mobile-repair/mobile-course-cover.webp",
+    programming: "/assets/images/kids-inventor/kids-inventor-course-cover.webp",
   },
 
   projects: {

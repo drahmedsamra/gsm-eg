@@ -13,14 +13,14 @@ import { WhatsAppCTA } from "@/components/WhatsAppCTA";
 import { WhyGSM } from "@/components/WhyGSM";
 import { FloatingActions } from "@/components/FloatingActions";
 import { getCourses } from "@/data/courses";
-import { getOffersSettings } from "@/lib/offersStore";
+import { getOffersSettingsCached } from "@/lib/offersStore";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export default async function Home() {
   const [courses, offersSettings] = await Promise.all([
     getCourses(),
-    getOffersSettings(),
+    getOffersSettingsCached(),
   ]);
 
   return (
@@ -44,7 +44,7 @@ export default async function Home() {
 
       <Footer />
       <FloatingActions />
-      <HomeSchema />
+      <HomeSchema courses={courses} offersSettings={offersSettings} />
     </>
   );
 }

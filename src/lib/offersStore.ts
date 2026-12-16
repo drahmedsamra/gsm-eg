@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { supabase } from "@/lib/supabase";
 
 const STORAGE_BUCKET = "certificates";
@@ -66,16 +67,22 @@ export const defaultOffersSettings: OffersSettings = {
   updatedAt: new Date(0).toISOString(),
 };
 
-async function readJsonFromStorage<T>(path: string, fallback: T): Promise<T> {
+async function readJsonFromStorage<T>(
+  path: string,
+  fallback: T,
+  bypassCache = true
+): Promise<T> {
   try {
-    // Prefer direct public URL with cache busting, fallback to .download()
-    const { data: urlData } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-    if (urlData?.publicUrl) {
-      const res = await fetch(`${urlData.publicUrl}?v=${Date.now()}`, {
-        cache: "no-store",
-      });
-      if (res.ok) {
-        return (await res.json()) as T;
+    // Prefer direct public URL with cache busting when uncached, or .download() when cached
+    if (bypassCache) {
+      const { data: urlData } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+      if (urlData?.publicUrl) {
+        const res = await fetch(`${urlData.publicUrl}?v=${Date.now()}`, {
+          cache: "no-store",
+        });
+        if (res.ok) {
+          return (await res.json()) as T;
+        }
       }
     }
 
@@ -110,14 +117,24 @@ async function writeJsonToStorage<T>(path: string, payload: T): Promise<{ ok: bo
   }
 }
 
-export async function getOffersSettings(): Promise<OffersSettings> {
-  const stored = await readJsonFromStorage<Partial<OffersSettings>>(SETTINGS_PATH, {});
+export async function getOffersSettings(bypassCache = true): Promise<OffersSettings> {
+  const stored = await readJsonFromStorage<Partial<OffersSettings>>(
+    SETTINGS_PATH,
+    {},
+    bypassCache
+  );
   return {
     ...defaultOffersSettings,
     ...stored,
     courseOffers: Array.isArray(stored.courseOffers) ? stored.courseOffers : [],
   };
 }
+
+export const getOffersSettingsCached = unstable_cache(
+  async () => getOffersSettings(false),
+  ["offers-settings-public"],
+  { tags: ["offers"], revalidate: 300 }
+);
 
 export async function saveOffersSettings(
   next: Partial<OffersSettings>

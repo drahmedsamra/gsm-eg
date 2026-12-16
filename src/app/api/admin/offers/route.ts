@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import {
   getOffersSettings,
   saveOffersSettings,
@@ -43,6 +43,7 @@ export async function PUT(req: Request) {
     }
 
     try {
+      revalidateTag("offers", "max");
       revalidatePath("/offers");
       revalidatePath("/courses");
       revalidatePath("/courses/[slug]", "page");

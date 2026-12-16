@@ -165,9 +165,15 @@ export default function RootLayout({
     <html
       lang="ar"
       dir="rtl"
+      suppressHydrationWarning
       className={`${cairo.variable} ${inter.variable} scroll-smooth antialiased`}
     >
       <body className="overflow-x-hidden bg-gsm-light text-gsm-navy">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var m=document.cookie.match(/(?:^|; )gsm-locale=([^;]*)/);if(m&&m[1]==="en"){var h=document.documentElement;h.lang="en";h.dir="ltr";}}catch(e){}})();`,
+          }}
+        />
         <Tracking />
 
         <Providers>

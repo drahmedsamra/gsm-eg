@@ -12,6 +12,7 @@ import { UrgencyBadge } from "@/components/UrgencyBadge";
 import { OfferCountdown } from "@/components/OfferCountdown";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { t as pick } from "@/lib/i18n/types";
+import { trackLeadConversion } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 const accentMap = {
@@ -49,20 +50,12 @@ export function CourseCard({ course, offersSettings }: CourseCardProps) {
   });
 
   const handleWhatsAppClick = () => {
-    if (
-      typeof window !== "undefined" &&
-      (window as unknown as { fbq?: (...args: unknown[]) => void }).fbq
-    ) {
-      (window as unknown as { fbq: (...args: unknown[]) => void }).fbq(
-        "track",
-        "Lead",
-        {
-          content_name: title,
-          value: resolved.effectivePrice,
-          currency: "EGP",
-        }
-      );
-    }
+    trackLeadConversion({
+      contentName: title,
+      value: resolved.effectivePrice,
+      currency: "EGP",
+      source: "course_card_whatsapp",
+    });
   };
 
   return (

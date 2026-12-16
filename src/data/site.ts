@@ -53,10 +53,4 @@ export const socialLinks = [
     href: "https://www.youtube.com/@gsmacademy3495",
     icon: "youtube",
   },
-
-  {
-    name: "LinkedIn",
-    href: "https://linkedin.com",
-    icon: "linkedin",
-  },
 ] as const;

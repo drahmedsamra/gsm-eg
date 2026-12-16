@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { supabase } from "@/lib/supabase";
 
 const STORAGE_BUCKET = "certificates";
@@ -34,16 +35,17 @@ const emptyOverrideData: CoursesOverrideData = {
   updatedAt: new Date(0).toISOString(),
 };
 
-async function readOverrides(): Promise<CoursesOverrideData> {
+async function readOverrides(bypassCache = true): Promise<CoursesOverrideData> {
   try {
     const { data: urlData } = supabase.storage
       .from(STORAGE_BUCKET)
       .getPublicUrl(COURSES_OVERRIDE_PATH);
 
     if (urlData?.publicUrl) {
-      const res = await fetch(`${urlData.publicUrl}?v=${Date.now()}`, {
-        cache: "no-store",
-      });
+      const res = await fetch(
+        bypassCache ? `${urlData.publicUrl}?v=${Date.now()}` : urlData.publicUrl,
+        bypassCache ? { cache: "no-store" } : undefined
+      );
       if (res.ok) {
         const parsed = (await res.json()) as Partial<CoursesOverrideData>;
         return {
@@ -106,10 +108,13 @@ async function writeOverrides(data: CoursesOverrideData): Promise<{ ok: boolean;
  * Fetches all courses from Supabase SQL table and merges any cloud overrides,
  * custom courses, and soft-deletes cleanly.
  */
-export async function getMergedCoursesRaw(onlyPublished = false): Promise<StoredCourseRecord[]> {
+export async function getMergedCoursesRaw(
+  onlyPublished = false,
+  bypassCache = true
+): Promise<StoredCourseRecord[]> {
   const [dbRes, overrides] = await Promise.all([
     supabase.from("courses").select("*").order("created_at", { ascending: true }),
-    readOverrides(),
+    readOverrides(bypassCache),
   ]);
 
   const dbRows: StoredCourseRecord[] = Array.isArray(dbRes.data)
@@ -154,6 +159,12 @@ export async function getMergedCoursesRaw(onlyPublished = false): Promise<Stored
   }
   return result;
 }
+
+export const getMergedCoursesCached = unstable_cache(
+  async (onlyPublished = true) => getMergedCoursesRaw(onlyPublished, false),
+  ["merged-courses-public"],
+  { tags: ["courses"], revalidate: 300 }
+);
 
 export async function saveCourseUpdateFallback(
   targetSlugOrId: string,

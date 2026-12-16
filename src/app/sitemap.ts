@@ -1,13 +1,13 @@
-
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/data/site";
-import { courses } from "@/data/courses";
+import { getCourses } from "@/data/courses";
 
-export const dynamic = "force-static";
+export const revalidate = 300;
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = siteConfig.url;
   const now = new Date();
+  const courses = await getCourses();
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
@@ -44,4 +44,4 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   return [...staticRoutes, ...courseRoutes];
-}  
+}

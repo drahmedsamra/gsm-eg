@@ -3,8 +3,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Swiper, SwiperSlide } from "swiper/react";
-import "swiper/css";
 import {
   Flame,
   Clock,
@@ -25,6 +23,7 @@ import type { Course } from "@/data/courses";
 import type { OffersSettings, CourseOfferItem } from "@/lib/offersStore";
 import { resolveCourseOffer } from "@/lib/offerResolver";
 import { siteConfig } from "@/data/site";
+import { trackLeadConversion } from "@/lib/analytics";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { t as pick } from "@/lib/i18n/types";
 import { MediaImage } from "@/components/ui/MediaImage";
@@ -199,6 +198,14 @@ function OfferCourseCard({
             href={waHref}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() =>
+              trackLeadConversion({
+                contentName: title,
+                value: displayPrice,
+                currency: "EGP",
+                source: "offers_card_whatsapp",
+              })
+            }
             className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-black text-white shadow-sm transition hover:opacity-95 ${
               isOfferActive ? "bg-[var(--gsm-red)]" : "bg-[var(--gsm-blue)]"
             }`}
@@ -376,6 +383,12 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
       if (!res.ok || !data.success) {
         setSubmitError(data.error || (isAr ? "تعذر تسجيل الطلب" : "Failed to submit"));
       } else {
+        trackLeadConversion({
+          contentName: courseTitle,
+          value: selectedCourse.priceNumber,
+          currency: "EGP",
+          source: "offers_discount_alert",
+        });
         setSubmitSuccess({
           active: Boolean(data.activeOffer?.active),
           offerPrice: data.activeOffer?.offerPrice,
@@ -701,21 +714,21 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
           ))}
         </div>
 
-        {/* Mobile Horizontal Slider */}
+        {/* Mobile Horizontal CSS Scroll Snap Slider (Zero external JS library overhead) */}
         <div className="md:hidden">
           {courses.length > 1 && (
             <p className="mb-3 text-xs font-bold text-gray-500 flex items-center gap-1.5">
               <span>{isAr ? "👈 اسحب أفقياً لعرض باقي الكورسات" : "👉 Swipe horizontally to see all courses"}</span>
             </p>
           )}
-          <Swiper
-            key={locale}
-            dir={isAr ? "rtl" : "ltr"}
-            spaceBetween={16}
-            slidesPerView={1.12}
+          <div
+            className="flex gap-4 overflow-x-auto pb-3 snap-x snap-mandatory scroll-smooth [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {courses.map((course) => (
-              <SwiperSlide key={course.id} className="!h-auto pb-2">
+              <div
+                key={course.id}
+                className="w-[86vw] max-w-[360px] shrink-0 snap-start"
+              >
                 <OfferCourseCard
                   course={course}
                   settings={settings}
@@ -724,9 +737,9 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
                   showAlertForm={showAlertForm}
                   onSelectForAlert={handleSelectCourseForAlert}
                 />
-              </SwiperSlide>
+              </div>
             ))}
-          </Swiper>
+          </div>
         </div>
       </section>
 

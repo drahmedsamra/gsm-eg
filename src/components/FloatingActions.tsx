@@ -9,14 +9,14 @@ const whatsapp = "+201011822931";
 
 export function FloatingActions() {
   return (
-    <div className="fixed inset-x-0 bottom-6 z-[70] pointer-events-none">
-      <div className="mx-auto flex w-full max-w-6xl items-end justify-between px-4 sm:px-6 lg:px-8">
+    <div className="fixed bottom-4 end-4 z-[70] pointer-events-none sm:inset-x-0 sm:bottom-6 sm:end-auto">
+      <div className="flex flex-col gap-2 sm:mx-auto sm:w-full sm:max-w-6xl sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
         <Action
           href={`tel:${phone}`}
           label="Call"
           className="pointer-events-auto"
           tone="blue"
-          icon={<PhoneCall className="h-5 w-5" />}
+          icon={<PhoneCall className="h-4 w-4 sm:h-5 sm:w-5" />}
         />
 
         <Action
@@ -24,7 +24,7 @@ export function FloatingActions() {
           label="WhatsApp"
           className="pointer-events-auto"
           tone="red"
-          icon={<MessageCircle className="h-5 w-5" />}
+          icon={<MessageCircle className="h-4 w-4 sm:h-5 sm:w-5" />}
         />
       </div>
     </div>
@@ -50,7 +50,7 @@ function Action({
       target={href.startsWith("http") ? "_blank" : undefined}
       rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
       className={cn(
-        "group inline-flex items-center gap-2 rounded-2xl px-3 py-2.5 text-white shadow-xl backdrop-blur-md transition hover:-translate-y-0.5 focus-visible:outline-none",
+        "group inline-flex items-center gap-2 rounded-2xl p-2 sm:px-3 sm:py-2.5 text-white shadow-xl backdrop-blur-md transition hover:-translate-y-0.5 focus-visible:outline-none",
 
         tone === "blue" &&
           "bg-blue-700 hover:bg-blue-800 shadow-blue-500/30",

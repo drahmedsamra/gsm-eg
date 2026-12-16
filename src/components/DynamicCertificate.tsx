@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { jsPDF } from "jspdf";
 import { Download, FileDown, Printer, ExternalLink, Share2, Copy, Check, CheckCircle2 } from "lucide-react";
 
 export type CertificateProps = {
@@ -136,7 +135,10 @@ export function DynamicCertificate({ cert }: { cert: CertificateProps }) {
   const handleDownloadPdf = async () => {
     setDownloadingPdf(true);
     try {
-      const canvas = await renderCanvas(2);
+      const [{ jsPDF }, canvas] = await Promise.all([
+        import("jspdf"),
+        renderCanvas(2),
+      ]);
       const imgData = canvas.toDataURL("image/jpeg", 0.96);
 
       const doc = new jsPDF({

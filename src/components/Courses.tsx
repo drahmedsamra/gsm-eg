@@ -1,8 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Swiper, SwiperSlide } from "swiper/react";
-import "swiper/css";
 
 import { CourseCard } from "@/components/CourseCard";
 import { FadeIn } from "@/components/FadeIn";
@@ -71,20 +69,15 @@ export function Courses({ initialCourses, offersSettings }: CoursesProps) {
           ))}
         </div>
 
-        {/* Mobile Slider */}
+        {/* Mobile CSS Scroll Snap Slider */}
         <div className="mt-10 sm:hidden">
-          <Swiper
-            key={locale}
-            dir={locale === "ar" ? "rtl" : "ltr"}
-            spaceBetween={20}
-            slidesPerView={1.15}
-          >
+          <div className="flex gap-4 overflow-x-auto pb-3 snap-x snap-mandatory scroll-smooth [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {displayCourses.map((course) => (
-              <SwiperSlide key={course.id}>
+              <div key={course.id} className="w-[86vw] max-w-[360px] shrink-0 snap-start">
                 <CourseCard course={course} offersSettings={offersSettings} />
-              </SwiperSlide>
+              </div>
             ))}
-          </Swiper>
+          </div>
         </div>
       </Container>
     </section>

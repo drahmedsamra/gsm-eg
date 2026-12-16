@@ -8,13 +8,8 @@ import { Container } from "@/components/ui/Container";
 import { courses as defaultCourses, type Course } from "@/data/courses";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { t as pick } from "@/lib/i18n/types";
+import { trackLeadConversion } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
-
-declare global {
-  interface Window {
-    fbq?: (...args: unknown[]) => void;
-  }
-}
 
 const branches = [
   {
@@ -132,16 +127,10 @@ export function ContactForm({ initialCourses }: { initialCourses?: Course[] }) {
                 if (response.ok) {
                   setSuccess(true);
 
-                  if (
-                    typeof window !==
-                      "undefined" &&
-                    window.fbq
-                  ) {
-                    window.fbq(
-                      "track",
-                      "Lead"
-                    );
-                  }
+                  trackLeadConversion({
+                    contentName: String(data.course || "Contact Form"),
+                    source: "contact_form",
+                  });
 
                   const whatsappMessage =
                     locale === "ar"

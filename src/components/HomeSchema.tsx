@@ -1,6 +1,57 @@
 import { faqItems } from "@/data/faq";
+import { staticCourses, type Course } from "@/data/courses";
+import type { OffersSettings } from "@/lib/offersStore";
+import { resolveCourseOffer } from "@/lib/offerResolver";
 
-export default function HomeSchema() {
+type HomeSchemaProps = {
+  courses?: Course[];
+  offersSettings?: OffersSettings | null;
+};
+
+export default function HomeSchema({
+  courses = staticCourses,
+  offersSettings,
+}: HomeSchemaProps) {
+  const displayCourses = courses.length > 0 ? courses : staticCourses;
+
+  const dynamicCourseSchemas = displayCourses.map((course, idx) => {
+    const titleAr = typeof course.title === "string" ? course.title : course.title.ar;
+    const descAr =
+      typeof course.description === "string" ? course.description : course.description.ar;
+    const resolved = resolveCourseOffer(course, offersSettings);
+
+    return {
+      "@type": "Course",
+      "@id": `https://gsm-eg.com/courses/${course.slug}#course`,
+      name: titleAr,
+      description: descAr,
+      provider: {
+        "@id": "https://gsm-eg.com/#organization",
+      },
+      courseCode: `GSM-${String(idx + 1).padStart(3, "0")}`,
+      url: `https://gsm-eg.com/courses/${course.slug}`,
+      inLanguage: "ar",
+      educationalCredentialAwarded:
+        "شهادة معتمدة من أكاديمية جي اس ام مصر الدولية",
+      hasCourseInstance: [
+        {
+          "@type": "CourseInstance",
+          courseMode: "blended",
+          description: "تدريب عملي داخل المعامل المجهزة أو بنظام الأونلاين المباشر",
+        },
+      ],
+      offers: {
+        "@type": "Offer",
+        category: "Paid",
+        price: String(resolved.effectivePrice || course.priceNumber || 5000),
+        priceCurrency: "EGP",
+        availability: "https://schema.org/InStock",
+        url: `https://gsm-eg.com/courses/${course.slug}`,
+        ...(resolved.endsAt ? { priceValidUntil: resolved.endsAt.split("T")[0] } : {}),
+      },
+    };
+  });
+
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
@@ -104,149 +155,20 @@ export default function HomeSchema() {
         },
       },
 
-      // Course 1: صيانة الموبايل
-      {
-        "@type": "Course",
-        "@id": "https://gsm-eg.com/courses/mobile-repair-course#course",
-        name: "كورس صيانة الموبايل الشامل (هاردوير وسوفت وير)",
-        description:
-          "تعلم صيانة الهواتف الذكية عمليًا من البداية وحتى الاحتراف: تشخيص الأعطال بالمخططات، صيانة بوردات الآيفون والأندرويد، تبديل الشاشات والباغات والآيسيهات.",
-        provider: {
-          "@id": "https://gsm-eg.com/#organization",
-        },
-        courseCode: "GSM-MOBILE-101",
-        url: "https://gsm-eg.com/courses/mobile-repair-course",
-        inLanguage: "ar",
-        coursePrerequisites: "مناسب للمبتدئين من الصفر تماماً ولا يشترط خبرة سابقة",
-        educationalCredentialAwarded: "شهادة معتمدة في صيانة الهواتف المحمولة من أكاديمية GSM مصر",
-        hasCourseInstance: [
-          {
-            "@type": "CourseInstance",
-            courseMode: "blended",
-            courseWorkload: "PT32H",
-            description: "تدريب عملي داخل المعامل المجهزة أو بنظام الأونلاين المباشر",
-          },
-        ],
-        offers: {
-          "@type": "Offer",
-          category: "Paid",
-          price: "5000",
-          priceCurrency: "EGP",
-          availability: "https://schema.org/InStock",
-          url: "https://gsm-eg.com/courses/mobile-repair-course",
-        },
-        aggregateRating: {
-          "@type": "AggregateRating",
-          ratingValue: "4.9",
-          bestRating: "5",
-          reviewCount: "240",
-        },
-      },
-
-      // Course 2: الإلكترونيات العملية
-      {
-        "@type": "Course",
-        "@id": "https://gsm-eg.com/courses/electronics-course#course",
-        name: "كورس هندسة الإلكترونيات العملية وتحليل الدوائر",
-        description:
-          "دوائر، مكونات إلكترونية، تحليل البوردات، واستخدام أجهزة القياس وتتبع الأعطال بشكل عملي 100% مع المهندس أحمد سمرة.",
-        provider: {
-          "@id": "https://gsm-eg.com/#organization",
-        },
-        courseCode: "GSM-ELEC-201",
-        url: "https://gsm-eg.com/courses/electronics-course",
-        inLanguage: "ar",
-        coursePrerequisites: "مناسب للمبتدئين والمهندسين والفنيين والطلاب",
-        educationalCredentialAwarded: "شهادة معتمدة في هندسة الإلكترونيات العملية من أكاديمية GSM مصر",
-        hasCourseInstance: [
-          {
-            "@type": "CourseInstance",
-            courseMode: "blended",
-            courseWorkload: "PT28H",
-            description: "تطبيق عملي 100% على مكونات ودوائر وبوردات إلكترونية حقيقية",
-          },
-        ],
-        offers: {
-          "@type": "Offer",
-          category: "Paid",
-          price: "6950",
-          priceCurrency: "EGP",
-          availability: "https://schema.org/InStock",
-          url: "https://gsm-eg.com/courses/electronics-course",
-        },
-        aggregateRating: {
-          "@type": "AggregateRating",
-          ratingValue: "4.9",
-          bestRating: "5",
-          reviewCount: "185",
-        },
-      },
-
-      // Course 3: المخترع الصغير وبرمجة الأطفال
-      {
-        "@type": "Course",
-        "@id": "https://gsm-eg.com/courses/little-inventor-course#course",
-        name: "كورس البرمجة والروبوتات للأطفال (برنامج المخترع الصغير)",
-        description:
-          "برنامج تفاعلي يجمع بين البرمجة والإلكترونيات والروبوتات والذكاء الاصطناعي للأطفال في تجربة ممتعة تساعدهم على بناء مشاريع ذكية واختراعات حقيقية.",
-        provider: {
-          "@id": "https://gsm-eg.com/#organization",
-        },
-        courseCode: "GSM-KIDS-301",
-        url: "https://gsm-eg.com/courses/little-inventor-course",
-        inLanguage: "ar",
-        coursePrerequisites: "مخصص للأطفال والناشئين من سن 6 حتى 16 سنة",
-        educationalCredentialAwarded: "شهادة معتمدة في برمجة وروبوتات الأطفال (المخترع الصغير) من GSM",
-        hasCourseInstance: [
-          {
-            "@type": "CourseInstance",
-            courseMode: "blended",
-            courseWorkload: "PT16H",
-            description: "ورش عمل تفاعلية للأطفال بالمقر أو أونلاين بمتابعة فردية",
-          },
-        ],
-        offers: {
-          "@type": "Offer",
-          category: "Paid",
-          price: "4950",
-          priceCurrency: "EGP",
-          availability: "https://schema.org/InStock",
-          url: "https://gsm-eg.com/courses/little-inventor-course",
-        },
-        aggregateRating: {
-          "@type": "AggregateRating",
-          ratingValue: "5.0",
-          bestRating: "5",
-          reviewCount: "130",
-        },
-      },
+      ...dynamicCourseSchemas,
 
       // ItemList for Courses Index
       {
         "@type": "ItemList",
         name: "أفضل الدورات التدريبية في أكاديمية جي اس ام مصر",
         itemListOrder: "https://schema.org/ItemListOrderAscending",
-        numberOfItems: 3,
-        itemListElement: [
-          {
-            "@type": "ListItem",
-            position: 1,
-            name: "كورس صيانة الموبايل",
-            url: "https://gsm-eg.com/courses/mobile-repair-course",
-          },
-          {
-            "@type": "ListItem",
-            position: 2,
-            name: "كورس الإلكترونيات العملية",
-            url: "https://gsm-eg.com/courses/electronics-course",
-          },
-          {
-            "@type": "ListItem",
-            position: 3,
-            name: "كورس البرمجة والروبوتات للأطفال (المخترع الصغير)",
-            url: "https://gsm-eg.com/courses/little-inventor-course",
-          },
-        ],
+        numberOfItems: displayCourses.length,
+        itemListElement: displayCourses.map((course, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          name: typeof course.title === "string" ? course.title : course.title.ar,
+          url: `https://gsm-eg.com/courses/${course.slug}`,
+        })),
       },
 
       // FAQPage Schema for Google Rich Snippets
