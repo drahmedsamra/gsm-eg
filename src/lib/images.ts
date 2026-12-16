@@ -1,25 +1,6 @@
 /**
  * GSM Egypt Academy unified media library.
- * Cool-toned tech education photography + consistent Unsplash delivery params.
- * Replace any entry with /public/images/{category}/{id}.jpg when ready.
- */
-
-const UNSPLASH = "https://images.unsplash.com";
-
-/** Shared delivery — optimized dimensions + WebP + quality */
-function photo(id: string, width: number): string {
-  return `${UNSPLASH}/${id}?auto=format&fm=webp&fit=crop&w=${width}&q=75`;
-}
-
-const W = {
-  card: 640,
-  gallery: 900,
-  avatar: 160,
-} as const;
-
-/**
- * Curated set: dark/blue tech labs, screens, engineering — grades uniformly in CSS.
- * IDs chosen for similar moody lighting and cool color temperature.
+ * Local WebP photography + course/gallery/avatar mappings.
  */
 export const defaultImages = {
   courses: {
@@ -29,13 +10,6 @@ export const defaultImages = {
     robotics: "/assets/images/courses-images/robot.webp",
     ai: "/assets/images/mobile-repair/mobile-course-cover.webp",
     programming: "/assets/images/kids-inventor/kids-inventor-course-cover.webp",
-  },
-
-  projects: {
-    "smart-home": photo("photo-1558002038-1055907df827", W.card),
-    "ai-classifier": photo("photo-1555949963-aa79dcee981c", W.card),
-    "line-follower": photo("photo-1485827404703-89b55fcc595e", W.card),
-    "game-app": photo("photo-1516321318423-f06f85e504b3", W.card),
   },
 
   gallery: {

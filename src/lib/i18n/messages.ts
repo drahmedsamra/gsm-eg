@@ -108,21 +108,6 @@ const ui = {
     en: "We combine engineering rigor with modern technology — trusted by families, respected by ambitious youth.",
   },
 
-  projectsEyebrow: {
-    ar: "إنجازات الطلاب",
-    en: "Student achievements",
-  },
-
-  projectsTitle: {
-    ar: "مشاريع طلبة الأكاديمية",
-    en: "Real projects from our labs",
-  },
-
-  projectsDesc: {
-    ar: "معرض لمشاريع طلاب أكاديمية جي اس ام مصر.",
-    en: "A showcase of GSM Egypt Academy students' work",
-  },
-
   testimonialsEyebrow: {
     ar: "آراء الطلبة والخريجين",
     en: "Student & Graduate Testimonials",

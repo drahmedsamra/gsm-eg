@@ -6,7 +6,6 @@ import { Footer } from "@/components/Footer";
 import { Gallery } from "@/components/Gallery";
 import { Hero } from "@/components/Hero";
 import { Stats } from "@/components/Stats";
-import { StudentProjects } from "@/components/StudentProjects";
 import { Testimonials } from "@/components/Testimonials";
 import { VideoCarousel } from "@/components/VideoCarousel";
 import { WhatsAppCTA } from "@/components/WhatsAppCTA";
@@ -32,7 +31,6 @@ export default async function Home() {
           offersSettings={offersSettings}
         />
         <WhyGSM />
-        <StudentProjects />
         <Stats />
         <Testimonials />
         <VideoCarousel />
