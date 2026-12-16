@@ -220,18 +220,6 @@ export function AdminCoursesManager() {
       return;
     }
 
-    const otherFeaturedCount = courses.filter(
-      (c) =>
-        Boolean(c.featured_on_home) &&
-        c.id !== editingCourse?.id &&
-        c.slug !== editingCourse?.slug
-    ).length;
-
-    if (form.featured_on_home && otherFeaturedCount >= 3) {
-      alert("الحد الأقصى 3 كورسات فقط في الصفحة الرئيسية! ألغِ ظهور أحد الكورسات الأخرى أولاً.");
-      return;
-    }
-
     setIsSaving(true);
     setFeedback(null);
 
@@ -320,18 +308,9 @@ export function AdminCoursesManager() {
     }
   };
 
-  // Quick Toggle Featured on Homepage (Max 3)
+  // Quick Toggle Featured on Homepage
   const handleToggleFeaturedOnHome = async (course: CourseDbItem) => {
     const nextValue = !course.featured_on_home;
-    const currentFeaturedCount = courses.filter((c) => Boolean(c.featured_on_home)).length;
-
-    if (nextValue && currentFeaturedCount >= 3) {
-      setFeedback({
-        type: "error",
-        text: "الحد الأقصى 3 كورسات فقط في الصفحة الرئيسية! ألغِ ظهور أحد الكورسات الأخرى من الرئيسية أولاً.",
-      });
-      return;
-    }
 
     try {
       const res = await fetch("/api/admin/courses", {
@@ -424,9 +403,9 @@ export function AdminCoursesManager() {
             <span>إدارة وتعديل الكورسات التدريبية</span>
           </h2>
           <p className="text-xs text-gray-500 mt-1">
-            عدّل الأسعار، الخصومات، مدد التدريب، أو حدد حتى 3 كورسات للظهور في الصفحة الرئيسية
+            عدّل الأسعار، الخصومات، مدد التدريب، وعلّم على أي كورس تريد ظهوره في الصفحة الرئيسية (باقي الكورسات تظهر دائماً في صفحة كل الكورسات)
           </p>
-          <div className="mt-2 inline-flex flex-wrap items-center gap-2">
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border ${
                 featuredCount > 0
@@ -436,12 +415,12 @@ export function AdminCoursesManager() {
             >
               <Home className="h-3.5 w-3.5 text-[var(--gsm-blue)]" />
               <span>
-                الظهور في الرئيسية: {featuredCount} / 3
+                ظاهر في الرئيسية الآن: {featuredCount} {featuredCount === 1 ? "كورس" : "كورسات"}
               </span>
             </span>
             {featuredCount === 0 && (
               <span className="text-[11px] font-medium text-gray-500">
-                (تلقائياً يتم عرض أول 3 كورسات منشورة حتى تحدد اختياراتك)
+                (تلقائياً يتم عرض أول 3 كورسات منشورة حتى تحدد اختياراتك بالضغط على «إظهار في الرئيسية»)
               </span>
             )}
           </div>
@@ -634,7 +613,7 @@ export function AdminCoursesManager() {
                         title={
                           c.featured_on_home
                             ? "انقر لإزالة الكورس من الصفحة الرئيسية"
-                            : "انقر لتثبيت الكورس في الصفحة الرئيسية (حد أقصى 3)"
+                            : "انقر لتثبيت الكورس في الصفحة الرئيسية"
                         }
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold cursor-pointer transition border ${
                           c.featured_on_home
@@ -997,10 +976,7 @@ export function AdminCoursesManager() {
                     }
                     className="h-4 w-4 rounded border-gray-300 text-[var(--gsm-blue)] focus:ring-[var(--gsm-blue)] cursor-pointer"
                   />
-                  <span>
-                    إظهار في الصفحة الرئيسية (حد أقصى 3 كورسات — المحدد حالياً:{" "}
-                    {featuredCount}/3)
-                  </span>
+                  <span>إظهار هذا الكورس في الصفحة الرئيسية</span>
                 </label>
               </div>
 

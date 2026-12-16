@@ -19,11 +19,15 @@ type CoursesProps = {
   serverNow?: number;
 };
 
-export function Courses({ initialCourses, offersSettings, serverNow }: CoursesProps) {
+export function Courses({
+  initialCourses,
+  offersSettings,
+  serverNow,
+}: CoursesProps) {
   const { t, locale } = useLocale();
   const displayCourses = initialCourses && initialCourses.length > 0 ? initialCourses : defaultCourses;
   const explicitFeatured = displayCourses.filter((c) => c.featuredOnHome === true);
-  const homeCourses = (explicitFeatured.length > 0 ? explicitFeatured : displayCourses).slice(0, 3);
+  const homeCourses = explicitFeatured.length > 0 ? explicitFeatured : displayCourses.slice(0, 3);
   const [nowMs, setNowMs] = useState<number | undefined>(serverNow);
 
   useEffect(() => {

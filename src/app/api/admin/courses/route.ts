@@ -56,23 +56,6 @@ export async function POST(req: Request) {
     }
 
     const normalizedSlug = String(slug).trim().toLowerCase().replace(/\s+/g, "-");
-    const wantFeatured = featured_on_home === true;
-
-    if (wantFeatured) {
-      const currentCourses = await getMergedCoursesRaw(false);
-      const otherFeaturedCount = currentCourses.filter(
-        (c) => c.featured_on_home === true && c.slug !== normalizedSlug
-      ).length;
-      if (otherFeaturedCount >= 3) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: "الحد الأقصى 3 كورسات في الصفحة الرئيسية — قم بإلغاء تحديد كورس آخر أولاً",
-          },
-          { status: 400 }
-        );
-      }
-    }
 
     const sqlPayload = {
       slug: normalizedSlug,
@@ -146,25 +129,6 @@ export async function PUT(req: Request) {
 
     if (!id && !slug) {
       return NextResponse.json({ success: false, error: "معرف الكورس غير محدد" }, { status: 400 });
-    }
-
-    if (featured_on_home === true) {
-      const currentCourses = await getMergedCoursesRaw(false);
-      const otherFeaturedCount = currentCourses.filter(
-        (c) =>
-          c.featured_on_home === true &&
-          c.id !== id &&
-          (!slug || c.slug !== slug)
-      ).length;
-      if (otherFeaturedCount >= 3) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: "الحد الأقصى 3 كورسات في الصفحة الرئيسية — قم بإلغاء تحديد كورس آخر أولاً",
-          },
-          { status: 400 }
-        );
-      }
     }
 
     const sqlPayload: Record<string, unknown> = {};
