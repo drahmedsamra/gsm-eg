@@ -6,9 +6,9 @@
 
 const UNSPLASH = "https://images.unsplash.com";
 
-/** Shared delivery — optimized dimensions + quality */
+/** Shared delivery — optimized dimensions + WebP + quality */
 function photo(id: string, width: number): string {
-  return `${UNSPLASH}/${id}?auto=format&fit=crop&w=${width}&q=75`;
+  return `${UNSPLASH}/${id}?auto=format&fm=webp&fit=crop&w=${width}&q=75`;
 }
 
 const W = {

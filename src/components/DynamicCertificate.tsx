@@ -54,7 +54,7 @@ export function DynamicCertificate({ cert }: { cert: CertificateProps }) {
   const renderCanvas = async (scale = 2): Promise<HTMLCanvasElement> => {
     const img = new window.Image();
     img.crossOrigin = "anonymous";
-    img.src = "/certificates/gsm-template.png";
+    img.src = "/certificates/gsm-template.webp";
 
     await new Promise((resolve, reject) => {
       img.onload = resolve;
@@ -375,7 +375,7 @@ export function DynamicCertificate({ cert }: { cert: CertificateProps }) {
         >
           {/* Base Template Image */}
           <Image
-            src="/certificates/gsm-template.png"
+            src="/certificates/gsm-template.webp"
             alt="GSM Certificate Template"
             fill
             sizes="(max-width: 768px) 100vw, 650px"
