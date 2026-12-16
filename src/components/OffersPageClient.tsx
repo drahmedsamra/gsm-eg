@@ -20,8 +20,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 import type { Course } from "@/data/courses";
-import type { OffersSettings, CourseOfferItem } from "@/lib/offersStore";
-import { resolveCourseOffer } from "@/lib/offerResolver";
+import type { OffersSettings } from "@/lib/offersStore";
+import { resolveCourseOffer, hasLiveOffers } from "@/lib/offerResolver";
 import { siteConfig } from "@/data/site";
 import { trackLeadConversion } from "@/lib/analytics";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
@@ -32,11 +32,13 @@ import { OfferCountdown } from "@/components/OfferCountdown";
 interface OffersPageClientProps {
   initialSettings: OffersSettings;
   courses: Course[];
+  serverNow?: number;
 }
 
 function OfferCourseCard({
   course,
   settings,
+  nowMs,
   locale,
   isAr,
   showAlertForm,
@@ -44,6 +46,7 @@ function OfferCourseCard({
 }: {
   course: Course;
   settings: OffersSettings;
+  nowMs?: number;
   locale: "ar" | "en";
   isAr: boolean;
   showAlertForm: boolean;
@@ -52,7 +55,7 @@ function OfferCourseCard({
   const title = pick(locale, course.title);
   const desc = pick(locale, course.description);
   const duration = pick(locale, course.duration);
-  const resolved = resolveCourseOffer(course, settings);
+  const resolved = resolveCourseOffer(course, settings, nowMs);
   const isOfferActive = resolved.hasDiscountOffer;
   const displayPrice = resolved.effectivePrice;
   const referenceOldPrice = resolved.crossedOutPrice;
@@ -307,20 +310,23 @@ function CountdownBox({ endsAt, isAr }: { endsAt: string; isAr: boolean }) {
   );
 }
 
-export function OffersPageClient({ initialSettings, courses }: OffersPageClientProps) {
+export function OffersPageClient({ initialSettings, courses, serverNow }: OffersPageClientProps) {
   const { locale } = useLocale();
   const isAr = locale === "ar";
   const settings = initialSettings;
   const formSectionRef = useRef<HTMLDivElement>(null);
   const showAlertForm = settings.allowAlertSignup !== false;
+  const [liveNowMs, setLiveNowMs] = useState<number>(serverNow || 0);
 
-  const courseOfferMap = useMemo(() => {
-    const map = new Map<string, CourseOfferItem>();
-    for (const item of settings.courseOffers || []) {
-      map.set(item.courseSlug, item);
-    }
-    return map;
-  }, [settings.courseOffers]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLiveNowMs(Date.now());
+  }, []);
+
+  const liveOffersActive = useMemo(
+    () => hasLiveOffers(courses, settings, liveNowMs || undefined),
+    [courses, settings, liveNowMs]
+  );
 
   const firstCourse = courses[0];
   const [selectedSlug, setSelectedSlug] = useState(firstCourse?.slug || "");
@@ -409,12 +415,9 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
 
   const officialSelectedPrice = selectedCourse?.priceNumber || 5000;
   const activeOfferForSelected = selectedCourse
-    ? courseOfferMap.get(selectedCourse.slug)
+    ? resolveCourseOffer(selectedCourse, settings, liveNowMs || undefined)
     : undefined;
-  const hasSelectedActiveOffer =
-    settings.hasActiveOffers &&
-    activeOfferForSelected?.enabled &&
-    activeOfferForSelected.offerPrice > 0;
+  const hasSelectedActiveOffer = Boolean(activeOfferForSelected?.hasDiscountOffer);
 
   const seatsPercent =
     settings.globalSeatsTotal > 0
@@ -427,24 +430,17 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
         )
       : 35;
 
-  const [nowMs, setNowMs] = useState<number>(0);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setNowMs(Date.now());
-  }, []);
-
   // Use global endsAt, or fall back to earliest future active course offer deadline
   const heroEndsAt = useMemo(() => {
-    if (settings.endsAt && (nowMs === 0 || new Date(settings.endsAt).getTime() > nowMs)) {
+    if (settings.endsAt && (liveNowMs === 0 || new Date(settings.endsAt).getTime() > liveNowMs)) {
       return settings.endsAt;
     }
     const candidates = (settings.courseOffers || [])
-      .filter((c) => c.enabled && c.endsAt && (nowMs === 0 || new Date(c.endsAt).getTime() > nowMs))
+      .filter((c) => c.enabled && c.endsAt && (liveNowMs === 0 || new Date(c.endsAt).getTime() > liveNowMs))
       .map((c) => c.endsAt as string)
       .sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
     return candidates[0] || settings.endsAt || null;
-  }, [settings.endsAt, settings.courseOffers, nowMs]);
+  }, [settings.endsAt, settings.courseOffers, liveNowMs]);
 
   return (
     <main className="min-h-screen bg-[#f5f7fb] pb-24 pt-24 sm:pt-28" dir={isAr ? "rtl" : "ltr"}>
@@ -452,7 +448,7 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div
           className={`relative overflow-hidden rounded-[2rem] p-6 sm:p-10 lg:p-12 text-white shadow-2xl ${
-            settings.hasActiveOffers
+            liveOffersActive
               ? "bg-gradient-to-br from-[#06004f] via-[#130b7a] to-[#b91c1c]"
               : "bg-gradient-to-br from-[#06004f] via-[#0d1273] to-[#1a1aff]"
           }`}
@@ -469,7 +465,7 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
           <div className="relative z-10 grid items-center gap-8 lg:grid-cols-12">
             <div className={settings.bannerWebp ? "lg:col-span-7" : "lg:col-span-12 text-center"}>
               <div className="inline-flex items-center gap-2 rounded-full bg-white/15 border border-white/20 px-4 py-1.5 text-xs sm:text-sm font-bold backdrop-blur-md mb-5">
-                {settings.hasActiveOffers ? (
+                {liveOffersActive ? (
                   <>
                     <span className="relative flex h-2.5 w-2.5">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-80" />
@@ -505,7 +501,7 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
               </p>
 
               {/* Active Offer Dynamic Countdown & Seats Bar */}
-              {settings.hasActiveOffers && (
+              {liveOffersActive && (
                 <div
                   className={`mt-7 flex flex-col gap-4 ${
                     settings.bannerWebp ? "items-start" : "items-center"
@@ -614,7 +610,7 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
               </p>
             </div>
 
-            {!settings.hasActiveOffers && (
+            {!liveOffersActive && (
               <div className="shrink-0 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs font-bold text-[var(--gsm-navy)] max-w-xs">
                 {isAr
                   ? "💡 لا توجد عروض مفعّلة حالياً — الأسعار المعروضة هي الأسعار الحالية، وسجّل بياناتك ليصلك تنبيه فور نزول أي خصم كبير."
@@ -678,7 +674,7 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
               {isAr ? "أسعار الكورسات والخصومات" : "Courses Pricing & Discounts"}
             </span>
             <h2 className="mt-1 text-2xl sm:text-3xl font-black text-[var(--gsm-navy)]">
-              {settings.hasActiveOffers
+              {liveOffersActive
                 ? isAr
                   ? "الأسعار الحالية والعروض المفعّلة الآن"
                   : "Current Prices & Active Flash Offers"
@@ -706,6 +702,7 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
               key={course.id}
               course={course}
               settings={settings}
+              nowMs={liveNowMs || undefined}
               locale={locale}
               isAr={isAr}
               showAlertForm={showAlertForm}
@@ -732,6 +729,7 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
                 <OfferCourseCard
                   course={course}
                   settings={settings}
+                  nowMs={liveNowMs || undefined}
                   locale={locale}
                   isAr={isAr}
                   showAlertForm={showAlertForm}
@@ -853,7 +851,7 @@ export function OffersPageClient({ initialSettings, courses }: OffersPageClientP
                         </span>
                         {hasSelectedActiveOffer && activeOfferForSelected && (
                           <span className="rounded-lg bg-red-50 border border-red-200 px-3 py-1.5 text-red-700">
-                            🔥 عرض مفعّل الآن: {activeOfferForSelected.offerPrice.toLocaleString("en-US")} ج.م
+                            🔥 عرض مفعّل الآن: {activeOfferForSelected.effectivePrice.toLocaleString("en-US")} ج.م
                           </span>
                         )}
                       </div>

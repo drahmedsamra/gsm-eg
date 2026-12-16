@@ -86,7 +86,7 @@ export async function POST(req: Request) {
       console.error("OFFER LEAD BACKUP ERROR:", dbErr);
     }
 
-    // 3. Check if an active discount offer currently exists on this course
+    // 3. Check if an active non-expired discount offer currently exists on this course
     let activeOffer: { active: boolean; offerPrice?: number } = { active: false };
     try {
       const settings = await getOffersSettings();
@@ -94,7 +94,17 @@ export async function POST(req: Request) {
         const courseOffer = settings.courseOffers.find(
           (o) => o.courseSlug === courseSlug && o.enabled && o.offerPrice > 0
         );
-        if (courseOffer) {
+        const now = Date.now();
+        const courseExp = courseOffer?.endsAt ? new Date(courseOffer.endsAt).getTime() : NaN;
+        const globalExp = settings.endsAt ? new Date(settings.endsAt).getTime() : NaN;
+        const isExpired =
+          (!Number.isNaN(courseExp) && courseExp <= now) ||
+          (Number.isNaN(courseExp) &&
+            (settings.offerMode === "timed" || settings.offerMode === "both") &&
+            !Number.isNaN(globalExp) &&
+            globalExp <= now);
+
+        if (courseOffer && !isExpired) {
           activeOffer = {
             active: true,
             offerPrice: courseOffer.offerPrice,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, MessageCircle } from "lucide-react";
@@ -24,14 +25,21 @@ const accentMap = {
 type CourseCardProps = {
   course: Course;
   offersSettings?: OffersSettings | null;
+  serverNow?: number;
 };
 
-export function CourseCard({ course, offersSettings }: CourseCardProps) {
+export function CourseCard({ course, offersSettings, serverNow }: CourseCardProps) {
   const { locale, t } = useLocale();
   const title = pick(locale, course.title);
   const isAr = locale === "ar";
+  const [nowMs, setNowMs] = useState<number | undefined>(serverNow);
 
-  const resolved = resolveCourseOffer(course, offersSettings);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNowMs(Date.now());
+  }, []);
+
+  const resolved = resolveCourseOffer(course, offersSettings, nowMs);
 
   const effectivePriceLabel = isAr
     ? `${resolved.effectivePrice} جنيه`

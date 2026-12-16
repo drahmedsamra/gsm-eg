@@ -122,7 +122,7 @@ function DateTimeControl({
       {hasValidValue ? (
         isExpired ? (
           <p className="text-[10px] font-bold text-red-600">
-            ⚠️ هذا التوقيت قد انتهى — لن يظهر العداد حتى تختار وقتاً في المستقبل
+            ⚠️ هذا التوقيت قد انتهى — العرض مخفي تلقائياً من الموقع حتى تمدّد الوقت أو تمسحه
           </p>
         ) : (
           <p className="text-[10px] font-bold text-emerald-700">

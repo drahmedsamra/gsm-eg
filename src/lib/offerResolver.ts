@@ -3,6 +3,7 @@ import type { CourseOfferItem, OffersSettings } from "@/lib/offersStore";
 
 export interface ResolvedCourseOffer {
   hasDiscountOffer: boolean;
+  isExpired: boolean;
   effectivePrice: number;
   crossedOutPrice: number | null;
   savings: number | null;
@@ -16,12 +17,15 @@ export interface ResolvedCourseOffer {
 /**
  * Resolves the exact price, discount offer status, remaining student seats,
  * and countdown deadline for a course strictly from admin-controlled settings.
- * Zero random or hardcoded numbers.
+ * Automatically disables expired discounts once their deadline passes.
  */
 export function resolveCourseOffer(
   course: Course,
-  settings?: OffersSettings | null
+  settings?: OffersSettings | null,
+  nowMs?: number
 ): ResolvedCourseOffer {
+  const effectiveNow = typeof nowMs === "number" ? nowMs : Date.now();
+
   const courseOffer: CourseOfferItem | undefined = settings?.courseOffers?.find(
     (c) => c.courseSlug === course.slug
   );
@@ -34,10 +38,24 @@ export function resolveCourseOffer(
       ? Number(courseOffer.seatsRemaining)
       : null;
 
-  // Discount offer only displays when master switch is ON and course offer is enabled
+  // Check expiration (per-course deadline overrides global deadline if set)
+  const courseEndsMs = courseOffer?.endsAt ? new Date(courseOffer.endsAt).getTime() : NaN;
+  const globalEndsMs = settings?.endsAt ? new Date(settings.endsAt).getTime() : NaN;
+  const hasCourseExpiry = Boolean(courseOffer?.endsAt) && !Number.isNaN(courseEndsMs);
+  const timerAllowed =
+    settings?.offerMode === "timed" || settings?.offerMode === "both";
+  const hasGlobalExpiry =
+    timerAllowed && Boolean(settings?.endsAt) && !Number.isNaN(globalEndsMs);
+
+  const isExpired =
+    (hasCourseExpiry && courseEndsMs <= effectiveNow) ||
+    (!hasCourseExpiry && hasGlobalExpiry && globalEndsMs <= effectiveNow);
+
+  // Discount offer only displays when master switch is ON, course offer is enabled, and NOT expired
   const isOfferEnabled =
     Boolean(settings?.hasActiveOffers) &&
     Boolean(courseOffer?.enabled) &&
+    !isExpired &&
     Number(courseOffer?.offerPrice) > 0 &&
     Number(courseOffer?.offerPrice) < course.priceNumber;
 
@@ -57,13 +75,12 @@ export function resolveCourseOffer(
       ? Math.round(((crossedOutPrice - effectivePrice) / crossedOutPrice) * 100)
       : null;
 
-  const timerAllowed =
-    settings?.offerMode === "timed" || settings?.offerMode === "both";
-  const rawEndsAt = courseOffer?.endsAt || settings?.endsAt || null;
-  const endsAt = isOfferEnabled && timerAllowed && rawEndsAt ? rawEndsAt : null;
+  const rawEndsAt = courseOffer?.endsAt || (timerAllowed ? settings?.endsAt : null) || null;
+  const endsAt = isOfferEnabled && rawEndsAt ? rawEndsAt : null;
 
   return {
     hasDiscountOffer: isOfferEnabled,
+    isExpired: Boolean(courseOffer?.enabled && isExpired),
     effectivePrice,
     crossedOutPrice,
     savings,
@@ -73,4 +90,38 @@ export function resolveCourseOffer(
     endsAt,
     note: isOfferEnabled && courseOffer?.note?.trim() ? courseOffer.note.trim() : null,
   };
+}
+
+/**
+ * Returns true only if global offers are enabled AND at least one offer is still active (not expired).
+ */
+export function hasLiveOffers(
+  courses: Course[],
+  settings?: OffersSettings | null,
+  nowMs?: number
+): boolean {
+  if (!settings?.hasActiveOffers) return false;
+  const effectiveNow = typeof nowMs === "number" ? nowMs : Date.now();
+
+  const anyCourseLive = courses.some(
+    (c) => resolveCourseOffer(c, settings, effectiveNow).hasDiscountOffer
+  );
+  if (anyCourseLive) return true;
+
+  // If no per-course offer is enabled at all, allow banner only if global timed offer hasn't expired
+  const anyConfiguredCourse = (settings.courseOffers || []).some((c) => c.enabled);
+  if (anyConfiguredCourse) {
+    // All configured course offers have expired
+    return false;
+  }
+
+  if (
+    (settings.offerMode === "timed" || settings.offerMode === "both") &&
+    settings.endsAt
+  ) {
+    const t = new Date(settings.endsAt).getTime();
+    if (!Number.isNaN(t) && t <= effectiveNow) return false;
+  }
+
+  return true;
 }

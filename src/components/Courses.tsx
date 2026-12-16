@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import { CourseCard } from "@/components/CourseCard";
@@ -8,17 +9,29 @@ import { SectionTitle } from "@/components/SectionTitle";
 import { Container } from "@/components/ui/Container";
 import { courses as defaultCourses, type Course } from "@/data/courses";
 import type { OffersSettings } from "@/lib/offersStore";
+import { hasLiveOffers } from "@/lib/offerResolver";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 type CoursesProps = {
   initialCourses?: Course[];
   offersSettings?: OffersSettings | null;
+  serverNow?: number;
 };
 
-export function Courses({ initialCourses, offersSettings }: CoursesProps) {
+export function Courses({ initialCourses, offersSettings, serverNow }: CoursesProps) {
   const { t, locale } = useLocale();
   const displayCourses = initialCourses && initialCourses.length > 0 ? initialCourses : defaultCourses;
-  const hasActiveOffers = Boolean(offersSettings?.hasActiveOffers && offersSettings?.showAnnouncementBar);
+  const [nowMs, setNowMs] = useState<number | undefined>(serverNow);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNowMs(Date.now());
+  }, []);
+
+  const hasActiveOffers = Boolean(
+    offersSettings?.showAnnouncementBar &&
+      hasLiveOffers(displayCourses, offersSettings, nowMs)
+  );
 
   return (
     <section
@@ -64,7 +77,7 @@ export function Courses({ initialCourses, offersSettings }: CoursesProps) {
         <div className="mt-10 hidden gap-8 sm:grid sm:grid-cols-2 xl:grid-cols-3">
           {displayCourses.map((course, i) => (
             <FadeIn key={course.id} delay={i * 80}>
-              <CourseCard course={course} offersSettings={offersSettings} />
+              <CourseCard course={course} offersSettings={offersSettings} serverNow={nowMs} />
             </FadeIn>
           ))}
         </div>
@@ -74,7 +87,7 @@ export function Courses({ initialCourses, offersSettings }: CoursesProps) {
           <div className="flex gap-4 overflow-x-auto pb-3 snap-x snap-mandatory scroll-smooth [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {displayCourses.map((course) => (
               <div key={course.id} className="w-[86vw] max-w-[360px] shrink-0 snap-start">
-                <CourseCard course={course} offersSettings={offersSettings} />
+                <CourseCard course={course} offersSettings={offersSettings} serverNow={nowMs} />
               </div>
             ))}
           </div>

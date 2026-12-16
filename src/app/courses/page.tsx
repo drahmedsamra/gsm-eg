@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CourseCard } from "@/components/CourseCard";
 import { getCourses } from "@/data/courses";
 import { getOffersSettingsCached } from "@/lib/offersStore";
+import { hasLiveOffers } from "@/lib/offerResolver";
 import { Footer } from "@/components/Footer";
 import { FloatingActions } from "@/components/FloatingActions";
 import { Flame, Tag } from "lucide-react";
@@ -38,6 +39,7 @@ export default async function CoursesPage() {
     getCourses(),
     getOffersSettingsCached(),
   ]);
+  const liveOffersActive = hasLiveOffers(courses, offersSettings);
 
   const coursesSchema = {
     "@context": "https://schema.org",
@@ -61,7 +63,7 @@ export default async function CoursesPage() {
         />
 
         <div className="mb-12 text-center" dir="rtl">
-          {offersSettings.hasActiveOffers ? (
+          {liveOffersActive ? (
             <Link
               href="/offers"
               className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-1.5 text-xs font-bold text-red-700 shadow-xs mb-4 hover:bg-red-100 transition"
