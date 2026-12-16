@@ -42,7 +42,6 @@ export async function POST(req: Request) {
       short_description,
       long_description,
       price,
-      old_price,
       duration,
       thumbnail,
       published,
@@ -61,7 +60,7 @@ export async function POST(req: Request) {
       short_description: short_description?.trim() || "",
       long_description: long_description?.trim() || "",
       price: Number(price) || 0,
-      old_price: old_price ? Number(old_price) : null,
+      old_price: null,
       duration: duration?.trim() || "30 ساعة تدريبية",
       thumbnail: thumbnail?.trim() || null,
       published: published !== undefined ? Boolean(published) : true,
@@ -101,7 +100,6 @@ export async function PUT(req: Request) {
       short_description,
       long_description,
       price,
-      old_price,
       duration,
       thumbnail,
       published,
@@ -116,7 +114,6 @@ export async function PUT(req: Request) {
     if (short_description !== undefined) payload.short_description = String(short_description).trim();
     if (long_description !== undefined) payload.long_description = String(long_description).trim();
     if (price !== undefined) payload.price = Number(price);
-    if (old_price !== undefined) payload.old_price = old_price ? Number(old_price) : null;
     if (duration !== undefined) payload.duration = String(duration).trim();
     if (thumbnail !== undefined) payload.thumbnail = thumbnail ? String(thumbnail).trim() : null;
     if (published !== undefined) payload.published = Boolean(published);

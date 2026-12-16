@@ -14,9 +14,6 @@ export type Course = {
   accent: "blue" | "red" | "navy";
   price: LocalizedString;
   priceNumber: number;
-  oldPrice?: LocalizedString;
-  oldPriceNumber?: number;
-  seatsLeft?: number;
   longDescription?: string;
 };
 
@@ -53,11 +50,6 @@ export const staticCourses: Course[] = [
       en: "EGP 5000",
     },
     priceNumber: 5000,
-    oldPrice: {
-      ar: "7000 جنيه",
-      en: "EGP 7000",
-    },
-    oldPriceNumber: 7000,
     longDescription: "تعلم صيانة الموبايل من البداية وحتي الإحتراف في كورس عملي مع أفضل مهندسين صيانه بالوطن العربي: تشخيص الأعطال بالمخططات وفحص بوردات الآيفون والأندرويد بأحدث أجهزة القياس.",
   },
   {
@@ -91,11 +83,6 @@ export const staticCourses: Course[] = [
       en: "EGP 6950",
     },
     priceNumber: 6950,
-    oldPrice: {
-      ar: "7200 جنيه",
-      en: "EGP 7200",
-    },
-    oldPriceNumber: 7200,
     longDescription: "تعلم الإلكترونيات العملية من البداية للاحتراف مع المهندس أحمد سمرة: تحليل الدوائر، قياس المكونات، واكتشاف الأعطال.",
   },
   {
@@ -129,11 +116,6 @@ export const staticCourses: Course[] = [
       en: "EGP 4950",
     },
     priceNumber: 4950,
-    oldPrice: {
-      ar: "6000 جنيه",
-      en: "EGP 6000",
-    },
-    oldPriceNumber: 6000,
     longDescription: "كورس المخترع الصغير يجمع بين البرمجة والإلكترونيات والروبوتات في تجربة تفاعلية ممتعة ومحفزة على الابتكار.",
   },
 ];
@@ -161,7 +143,6 @@ export async function getCourses(): Promise<Course[]> {
         );
 
         const priceNum = Number(item.price) || 0;
-        const oldPriceNum = item.old_price ? Number(item.old_price) : undefined;
 
         return {
           id: slug,
@@ -194,13 +175,6 @@ export async function getCourses(): Promise<Course[]> {
             en: `EGP ${priceNum}`,
           },
           priceNumber: priceNum,
-          oldPrice: oldPriceNum
-            ? {
-                ar: `${oldPriceNum} جنيه`,
-                en: `EGP ${oldPriceNum}`,
-              }
-            : undefined,
-          oldPriceNumber: oldPriceNum,
           longDescription: item.long_description,
         };
       });

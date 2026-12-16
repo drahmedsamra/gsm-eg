@@ -34,7 +34,6 @@ export interface CourseDbItem {
   long_description?: string;
   thumbnail?: string | null;
   price: number;
-  old_price?: number | null;
   duration?: string;
   published: boolean;
   created_at?: string;
@@ -66,7 +65,6 @@ export function AdminCoursesManager() {
     short_description: "",
     long_description: "",
     price: "",
-    old_price: "",
     duration: "30 ساعة تدريبية",
     thumbnail: "",
     published: true,
@@ -186,7 +184,6 @@ export function AdminCoursesManager() {
       short_description: "",
       long_description: "",
       price: "5000",
-      old_price: "7000",
       duration: "32 ساعة تدريبية",
       thumbnail: "",
       published: true,
@@ -204,7 +201,6 @@ export function AdminCoursesManager() {
       short_description: c.short_description || "",
       long_description: c.long_description || "",
       price: String(c.price || 0),
-      old_price: c.old_price ? String(c.old_price) : "",
       duration: c.duration || "30 ساعة تدريبية",
       thumbnail: c.thumbnail || "",
       published: c.published !== false,
@@ -229,7 +225,6 @@ export function AdminCoursesManager() {
       short_description: form.short_description.trim(),
       long_description: form.long_description.trim(),
       price: Number(form.price) || 0,
-      old_price: form.old_price ? Number(form.old_price) : null,
       duration: form.duration.trim(),
       thumbnail: form.thumbnail.trim() || null,
       published: form.published,
@@ -498,9 +493,6 @@ export function AdminCoursesManager() {
       ) : (
         <div className="grid gap-4">
           {filteredCourses.map((c) => {
-            const savings =
-              c.old_price && c.price && c.old_price > c.price ? c.old_price - c.price : null;
-
             return (
               <div
                 key={c.id || c.slug}
@@ -560,18 +552,6 @@ export function AdminCoursesManager() {
                         <Coins className="h-3.5 w-3.5 text-[var(--gsm-blue)]" />
                         <span>{c.price.toLocaleString()} ج.م</span>
                       </span>
-
-                      {c.old_price && (
-                        <span className="text-gray-400 line-through">
-                          {c.old_price.toLocaleString()} ج.م
-                        </span>
-                      )}
-
-                      {savings && (
-                        <span className="rounded-md bg-red-50 text-red-600 px-2 py-0.5 text-[11px] font-bold">
-                          خصم {savings.toLocaleString()} ج.م
-                        </span>
-                      )}
 
                       {c.duration && (
                         <span className="flex items-center gap-1 text-gray-500">
@@ -691,33 +671,21 @@ export function AdminCoursesManager() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">
-                    السعر الحالي بعد الخصم (بالجنيه المصري) *
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    value={form.price}
-                    onChange={(e) => setForm({ ...form, price: e.target.value })}
-                    placeholder="5000"
-                    className="w-full rounded-xl border border-gray-300 p-3 text-sm font-bold outline-none focus:border-[var(--gsm-blue)] focus:ring-2 focus:ring-blue-100"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">
-                    السعر الأصلي قبل الخصم (اختياري)
-                  </label>
-                  <input
-                    type="number"
-                    value={form.old_price}
-                    onChange={(e) => setForm({ ...form, old_price: e.target.value })}
-                    placeholder="7000"
-                    className="w-full rounded-xl border border-gray-300 p-3 text-sm outline-none focus:border-[var(--gsm-blue)] focus:ring-2 focus:ring-blue-100"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  السعر الرسمي للكورس (بالجنيه المصري) *
+                </label>
+                <input
+                  type="number"
+                  required
+                  value={form.price}
+                  onChange={(e) => setForm({ ...form, price: e.target.value })}
+                  placeholder="5000"
+                  className="w-full rounded-xl border border-gray-300 p-3 text-sm font-bold outline-none focus:border-[var(--gsm-blue)] focus:ring-2 focus:ring-blue-100"
+                />
+                <p className="text-[11px] text-gray-400 mt-1">
+                  تُدار الخصومات المؤقتة والعروض من تبويب «العروض والخصومات».
+                </p>
               </div>
 
               <div>
