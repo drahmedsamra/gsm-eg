@@ -63,22 +63,30 @@ export default async function CoursesPage() {
         />
 
         <div className="mb-12 text-center" dir="rtl">
-          {liveOffersActive ? (
-            <Link
-              href="/offers"
-              className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-1.5 text-xs font-bold text-red-700 shadow-xs mb-4 hover:bg-red-100 transition"
-            >
-              <Flame className="h-4 w-4 text-red-600" />
-              <span>عروض وخصومات نشطة الآن — اضغط لمشاهدة التفاصيل!</span>
-            </Link>
-          ) : (
-            <Link
-              href="/offers"
-              className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-4 py-1.5 text-xs font-bold text-[var(--gsm-blue)] shadow-xs mb-4 hover:bg-blue-100 transition"
-            >
-              <Tag className="h-4 w-4" />
-              <span>تابع العروض وسجّل ليصلك تنبيه عند نزول خصم كبير</span>
-            </Link>
+          {offersSettings.showAnnouncementBar && (
+            liveOffersActive ? (
+              <Link
+                href="/offers"
+                className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-1.5 text-xs font-bold text-red-700 shadow-xs mb-4 hover:bg-red-100 transition"
+              >
+                <Flame className="h-4 w-4 text-red-600" />
+                <span>
+                  {offersSettings.announcementText?.trim() ||
+                    "عروض وخصومات نشطة الآن — اضغط لمشاهدة التفاصيل!"}
+                </span>
+              </Link>
+            ) : (
+              <Link
+                href="/offers"
+                className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-4 py-1.5 text-xs font-bold text-[var(--gsm-blue)] shadow-xs mb-4 hover:bg-blue-100 transition"
+              >
+                <Tag className="h-4 w-4" />
+                <span>
+                  {offersSettings.announcementText?.trim() ||
+                    "تابع العروض وسجّل ليصلك تنبيه عند نزول خصم كبير"}
+                </span>
+              </Link>
+            )
           )}
 
           <h1 className="text-4xl font-black text-[var(--gsm-navy)] sm:text-5xl lg:text-6xl">

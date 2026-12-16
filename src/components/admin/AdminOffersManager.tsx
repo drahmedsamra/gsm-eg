@@ -541,42 +541,61 @@ export function AdminOffersManager() {
               </div>
             </div>
 
-            <div className="mt-4 pt-4 border-t border-black/5 flex flex-wrap items-center gap-6">
-              <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-gray-800 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settings.showAnnouncementBar}
-                  onChange={(e) =>
-                    setSettings((prev) => ({ ...prev, showAnnouncementBar: e.target.checked }))
-                  }
-                  className="h-4 w-4 rounded accent-[var(--gsm-red)] cursor-pointer"
-                />
-                <span>إظهار شريط تنبيه العروض أعلى قسم الكورسات عند تفعيل العرض</span>
-              </label>
+            <div className="mt-4 pt-4 border-t border-black/5 space-y-3">
+              <div className="flex flex-wrap items-center gap-6">
+                <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-gray-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={settings.showAnnouncementBar}
+                    onChange={(e) =>
+                      setSettings((prev) => ({ ...prev, showAnnouncementBar: e.target.checked }))
+                    }
+                    className="h-4 w-4 rounded accent-[var(--gsm-red)] cursor-pointer"
+                  />
+                  <span>إظهار شريط التنبيه فوق الكورسات (في الرئيسية وصفحة الدورات)</span>
+                </label>
 
-              <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-gray-800 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={Boolean(settings.showGlobalSeatsBar)}
-                  onChange={(e) =>
-                    setSettings((prev) => ({ ...prev, showGlobalSeatsBar: e.target.checked }))
-                  }
-                  className="h-4 w-4 rounded accent-[var(--gsm-blue)] cursor-pointer"
-                />
-                <span>إظهار شريط المقاعد العام في هيرو صفحة /offers</span>
-              </label>
+                <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-gray-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings.showGlobalSeatsBar)}
+                    onChange={(e) =>
+                      setSettings((prev) => ({ ...prev, showGlobalSeatsBar: e.target.checked }))
+                    }
+                    className="h-4 w-4 rounded accent-[var(--gsm-blue)] cursor-pointer"
+                  />
+                  <span>إظهار شريط المقاعد العام في هيرو صفحة /offers</span>
+                </label>
 
-              <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-gray-800 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settings.allowAlertSignup !== false}
-                  onChange={(e) =>
-                    setSettings((prev) => ({ ...prev, allowAlertSignup: e.target.checked }))
-                  }
-                  className="h-4 w-4 rounded accent-emerald-600 cursor-pointer"
-                />
-                <span>إظهار نموذج &quot;نبّهني عند نزول خصم كبير&quot; في صفحة /offers</span>
-              </label>
+                <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-gray-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={settings.allowAlertSignup !== false}
+                    onChange={(e) =>
+                      setSettings((prev) => ({ ...prev, allowAlertSignup: e.target.checked }))
+                    }
+                    className="h-4 w-4 rounded accent-emerald-600 cursor-pointer"
+                  />
+                  <span>إظهار نموذج &quot;نبّهني عند نزول خصم كبير&quot; في صفحة /offers</span>
+                </label>
+              </div>
+
+              {settings.showAnnouncementBar && (
+                <div className="pt-1 max-w-2xl">
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    نص شريط التنبيه فوق الكورسات (اتركه فارغاً للنص التلقائي)
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.announcementText ?? ""}
+                    onChange={(e) =>
+                      setSettings((prev) => ({ ...prev, announcementText: e.target.value }))
+                    }
+                    placeholder="🔔 تابع أحدث الأسعار وسجّل بياناتك ليصلك تنبيه عند نزول خصم كبير!"
+                    className="w-full rounded-xl border border-gray-300 bg-white p-2.5 text-xs sm:text-sm outline-none focus:border-[var(--gsm-blue)]"
+                  />
+                </div>
+              )}
             </div>
           </div>
 

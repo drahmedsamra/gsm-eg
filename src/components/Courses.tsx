@@ -28,10 +28,11 @@ export function Courses({ initialCourses, offersSettings, serverNow }: CoursesPr
     setNowMs(Date.now());
   }, []);
 
+  const showBannerPill = Boolean(offersSettings?.showAnnouncementBar);
   const hasActiveOffers = Boolean(
-    offersSettings?.showAnnouncementBar &&
-      hasLiveOffers(displayCourses, offersSettings, nowMs)
+    showBannerPill && hasLiveOffers(displayCourses, offersSettings, nowMs)
   );
+  const customPillText = offersSettings?.announcementText?.trim();
 
   return (
     <section
@@ -49,29 +50,33 @@ export function Courses({ initialCourses, offersSettings, serverNow }: CoursesPr
           />
         </FadeIn>
 
-        {/* Urgency Announcement Bar */}
-        <FadeIn delay={60}>
-          <div className="mt-8 flex items-center justify-center">
-            <Link
-              href="/offers"
-              className="inline-flex items-center gap-2 rounded-2xl border border-red-200 bg-gradient-to-r from-red-50 via-orange-50 to-amber-50 px-5 py-2.5 text-xs sm:text-sm font-bold text-red-800 shadow-xs transition hover:scale-[1.01] hover:shadow-sm"
-            >
-              <span className="flex h-2 w-2 relative">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-600" />
-              </span>
-              <span>
-                {hasActiveOffers
-                  ? locale === "ar"
-                    ? "🔥 عروض فلاش متاحة الآن لفترة محدودة — اضغط لمشاهدة العروض والخصومات!"
-                    : "🔥 Limited-time flash offers live now — Click to view Offers & Discounts!"
-                  : locale === "ar"
-                    ? "🔔 تابع أحدث الأسعار وسجّل بياناتك ليصلك تنبيه عند نزول خصم كبير!"
-                    : "🔔 Check current pricing & sign up for big discount alerts!"}
-              </span>
-            </Link>
-          </div>
-        </FadeIn>
+        {/* Controlled Urgency / Offers Announcement Bar */}
+        {showBannerPill && (
+          <FadeIn delay={60}>
+            <div className="mt-8 flex items-center justify-center">
+              <Link
+                href="/offers"
+                className="inline-flex items-center gap-2 rounded-2xl border border-red-200 bg-gradient-to-r from-red-50 via-orange-50 to-amber-50 px-5 py-2.5 text-xs sm:text-sm font-bold text-red-800 shadow-xs transition hover:scale-[1.01] hover:shadow-sm"
+              >
+                <span className="flex h-2 w-2 relative">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-red-600" />
+                </span>
+                <span>
+                  {customPillText
+                    ? customPillText
+                    : hasActiveOffers
+                      ? locale === "ar"
+                        ? "🔥 عروض فلاش متاحة الآن لفترة محدودة — اضغط لمشاهدة العروض والخصومات!"
+                        : "🔥 Limited-time flash offers live now — Click to view Offers & Discounts!"
+                      : locale === "ar"
+                        ? "🔔 تابع أحدث الأسعار وسجّل بياناتك ليصلك تنبيه عند نزول خصم كبير!"
+                        : "🔔 Check current pricing & sign up for big discount alerts!"}
+                </span>
+              </Link>
+            </div>
+          </FadeIn>
+        )}
 
         {/* Desktop Grid */}
         <div className="mt-10 hidden gap-8 sm:grid sm:grid-cols-2 xl:grid-cols-3">

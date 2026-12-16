@@ -20,6 +20,7 @@ export interface CourseOfferItem {
 export interface OffersSettings {
   hasActiveOffers: boolean;
   showAnnouncementBar: boolean;
+  announcementText?: string;
   showGlobalSeatsBar?: boolean;
   allowAlertSignup?: boolean;
   headline: string;
@@ -51,6 +52,7 @@ export interface OfferPriceLead {
 export const defaultOffersSettings: OffersSettings = {
   hasActiveOffers: false,
   showAnnouncementBar: false,
+  announcementText: "",
   showGlobalSeatsBar: false,
   allowAlertSignup: true,
   headline: "عروض وخصومات أكاديمية جي إس إم مصر",
