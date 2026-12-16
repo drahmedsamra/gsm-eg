@@ -33,7 +33,7 @@ export function VideoCarousel() {
           : v.label.en,
 
         thumbnail:
-          `https://i.ytimg.com/vi/${v.youtubeId}/hqdefault.jpg`,
+          `https://i.ytimg.com/vi_webp/${v.youtubeId}/hqdefault.webp`,
       })),
     [isAr]
   );
