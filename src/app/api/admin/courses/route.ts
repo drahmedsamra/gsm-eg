@@ -12,11 +12,11 @@ export const dynamic = "force-dynamic";
 
 function revalidateSiteCourses() {
   try {
-    revalidateTag("courses", "max");
-    revalidatePath("/");
-    revalidatePath("/courses");
+    revalidateTag("courses", { expire: 0 });
+    revalidatePath("/", "page");
+    revalidatePath("/courses", "page");
     revalidatePath("/courses/[slug]", "page");
-    revalidatePath("/offers");
+    revalidatePath("/offers", "page");
     revalidatePath("/sitemap.xml");
   } catch {
     // Ignore revalidate errors outside request context

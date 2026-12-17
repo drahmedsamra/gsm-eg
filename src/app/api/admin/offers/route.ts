@@ -43,11 +43,11 @@ export async function PUT(req: Request) {
     }
 
     try {
-      revalidateTag("offers", "max");
-      revalidatePath("/offers");
-      revalidatePath("/courses");
+      revalidateTag("offers", { expire: 0 });
+      revalidatePath("/offers", "page");
+      revalidatePath("/courses", "page");
       revalidatePath("/courses/[slug]", "page");
-      revalidatePath("/");
+      revalidatePath("/", "page");
     } catch {
       // Ignore revalidate errors in non-standard runtimes
     }
