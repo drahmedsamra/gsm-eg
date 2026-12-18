@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getCourses } from "@/data/courses";
 import { getOffersSettingsCached } from "@/lib/offersStore";
+import { sanitizeOffersForPublic } from "@/lib/offerResolver";
 import { OffersPageClient } from "@/components/OffersPageClient";
 import { Footer } from "@/components/Footer";
 import { FloatingActions } from "@/components/FloatingActions";
@@ -34,6 +35,7 @@ export default async function OffersPage() {
     getOffersSettingsCached(),
     getCourses(),
   ]);
+  const publicSettings = sanitizeOffersForPublic(settings, courses);
 
   const offersSchema = {
     "@context": "https://schema.org",
@@ -50,7 +52,7 @@ export default async function OffersPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(offersSchema) }}
       />
-      <OffersPageClient initialSettings={settings} courses={courses} />
+      <OffersPageClient initialSettings={publicSettings} courses={courses} />
       <Footer />
       <FloatingActions />
     </>

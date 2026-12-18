@@ -1,5 +1,5 @@
 import { faqItems } from "@/data/faq";
-import { staticCourses, type Course } from "@/data/courses";
+import { selectHomeCourses, staticCourses, type Course } from "@/data/courses";
 import type { OffersSettings } from "@/lib/offersStore";
 import { resolveCourseOffer } from "@/lib/offerResolver";
 
@@ -13,8 +13,9 @@ export default function HomeSchema({
   offersSettings,
 }: HomeSchemaProps) {
   const displayCourses = courses.length > 0 ? courses : staticCourses;
+  const homeCourses = selectHomeCourses(displayCourses);
 
-  const dynamicCourseSchemas = displayCourses.map((course, idx) => {
+  const dynamicCourseSchemas = homeCourses.map((course, idx) => {
     const titleAr = typeof course.title === "string" ? course.title : course.title.ar;
     const descAr =
       typeof course.description === "string" ? course.description : course.description.ar;
@@ -43,7 +44,7 @@ export default function HomeSchema({
       offers: {
         "@type": "Offer",
         category: "Paid",
-        price: String(resolved.effectivePrice || course.priceNumber || 5000),
+        price: String(resolved.effectivePrice || course.priceNumber),
         priceCurrency: "EGP",
         availability: "https://schema.org/InStock",
         url: `https://gsm-eg.com/courses/${course.slug}`,
@@ -157,13 +158,13 @@ export default function HomeSchema({
 
       ...dynamicCourseSchemas,
 
-      // ItemList for Courses Index
+      // ItemList for Homepage Courses
       {
         "@type": "ItemList",
         name: "أفضل الدورات التدريبية في أكاديمية جي اس ام مصر",
         itemListOrder: "https://schema.org/ItemListOrderAscending",
-        numberOfItems: displayCourses.length,
-        itemListElement: displayCourses.map((course, index) => ({
+        numberOfItems: homeCourses.length,
+        itemListElement: homeCourses.map((course, index) => ({
           "@type": "ListItem",
           position: index + 1,
           name: typeof course.title === "string" ? course.title : course.title.ar,

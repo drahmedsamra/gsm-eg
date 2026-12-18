@@ -13,6 +13,7 @@ import { WhyGSM } from "@/components/WhyGSM";
 import { FloatingActions } from "@/components/FloatingActions";
 import { getCourses } from "@/data/courses";
 import { getOffersSettingsCached } from "@/lib/offersStore";
+import { sanitizeOffersForPublic } from "@/lib/offerResolver";
 
 export const revalidate = 300;
 
@@ -21,6 +22,7 @@ export default async function Home() {
     getCourses(),
     getOffersSettingsCached(),
   ]);
+  const publicOffers = sanitizeOffersForPublic(offersSettings, courses);
 
   return (
     <>
@@ -28,7 +30,7 @@ export default async function Home() {
         <Hero />
         <Courses
           initialCourses={courses}
-          offersSettings={offersSettings}
+          offersSettings={publicOffers}
         />
         <WhyGSM />
         <Stats />
@@ -42,7 +44,7 @@ export default async function Home() {
 
       <Footer />
       <FloatingActions />
-      <HomeSchema courses={courses} offersSettings={offersSettings} />
+      <HomeSchema courses={courses} offersSettings={publicOffers} />
     </>
   );
 }

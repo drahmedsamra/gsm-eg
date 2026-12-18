@@ -154,11 +154,11 @@ function OfferCourseCard({
                     isOfferActive ? "text-[var(--gsm-red)]" : "text-[var(--gsm-navy)]"
                   }`}
                 >
-                  {displayPrice.toLocaleString("en-US")} {isAr ? "ج.م" : "EGP"}
+                  {isAr ? `${displayPrice} جنيه` : `EGP ${displayPrice}`}
                 </span>
                 {referenceOldPrice && (
                   <span className="text-sm font-bold text-gray-400 line-through">
-                    {referenceOldPrice.toLocaleString("en-US")}
+                    {isAr ? `${referenceOldPrice} جنيه` : `EGP ${referenceOldPrice}`}
                   </span>
                 )}
               </div>
@@ -166,7 +166,7 @@ function OfferCourseCard({
 
             {savings && (
               <span className="rounded-xl bg-emerald-100 px-2.5 py-1 text-xs font-black text-emerald-800">
-                {isAr ? `وفّر ${savings} ج.م` : `Save ${savings} EGP`}
+                {isAr ? `وفّر ${savings} جنيه` : `Save EGP ${savings}`}
               </span>
             )}
           </div>
@@ -413,7 +413,7 @@ export function OffersPageClient({ initialSettings, courses, serverNow }: Offers
     }
   };
 
-  const officialSelectedPrice = selectedCourse?.priceNumber || 5000;
+  const officialSelectedPrice = selectedCourse?.priceNumber ?? 0;
   const activeOfferForSelected = selectedCourse
     ? resolveCourseOffer(selectedCourse, settings, liveNowMs || undefined)
     : undefined;
@@ -785,7 +785,7 @@ export function OffersPageClient({ initialSettings, courses, serverNow }: Offers
                     <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 max-w-xl mx-auto">
                       <p className="text-sm font-black">
                         🔥 يتوفر عرض مفعّل حالياً على هذا الكورس بسعر{" "}
-                        {submitSuccess.offerPrice.toLocaleString("en-US")} ج.م!
+                        {submitSuccess.offerPrice} جنيه!
                       </p>
                       <a
                         href={`https://wa.me/${siteConfig.whatsapp.number}?text=${encodeURIComponent(
@@ -839,7 +839,7 @@ export function OffersPageClient({ initialSettings, courses, serverNow }: Offers
                       {courses.map((c) => (
                         <option key={c.slug} value={c.slug}>
                           {pick(locale, c.title)} — (السعر الحالي:{" "}
-                          {c.priceNumber.toLocaleString("en-US")} ج.م)
+                          {c.priceNumber} جنيه)
                         </option>
                       ))}
                     </select>
@@ -847,11 +847,11 @@ export function OffersPageClient({ initialSettings, courses, serverNow }: Offers
                     {selectedCourse && (
                       <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs font-bold">
                         <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-slate-700">
-                          السعر الحالي: {officialSelectedPrice.toLocaleString("en-US")} ج.م
+                          السعر الحالي: {officialSelectedPrice} جنيه
                         </span>
                         {hasSelectedActiveOffer && activeOfferForSelected && (
                           <span className="rounded-lg bg-red-50 border border-red-200 px-3 py-1.5 text-red-700">
-                            🔥 عرض مفعّل الآن: {activeOfferForSelected.effectivePrice.toLocaleString("en-US")} ج.م
+                            🔥 عرض مفعّل الآن: {activeOfferForSelected.effectivePrice} جنيه
                           </span>
                         )}
                       </div>

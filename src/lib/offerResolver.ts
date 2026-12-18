@@ -30,14 +30,6 @@ export function resolveCourseOffer(
     (c) => c.courseSlug === course.slug
   );
 
-  // Student seats badge only displays when explicitly enabled and given a positive count by the admin
-  const seatsRemaining =
-    courseOffer?.showSeatsBadge &&
-    courseOffer.seatsRemaining &&
-    courseOffer.seatsRemaining > 0
-      ? Number(courseOffer.seatsRemaining)
-      : null;
-
   // Check expiration (per-course deadline overrides global deadline if set)
   const courseEndsMs = courseOffer?.endsAt ? new Date(courseOffer.endsAt).getTime() : NaN;
   const globalEndsMs = settings?.endsAt ? new Date(settings.endsAt).getTime() : NaN;
@@ -50,6 +42,15 @@ export function resolveCourseOffer(
   const isExpired =
     (hasCourseExpiry && courseEndsMs <= effectiveNow) ||
     (!hasCourseExpiry && hasGlobalExpiry && globalEndsMs <= effectiveNow);
+
+  // Student seats badge hides automatically once the offer deadline has expired
+  const seatsRemaining =
+    !isExpired &&
+    courseOffer?.showSeatsBadge &&
+    courseOffer.seatsRemaining &&
+    courseOffer.seatsRemaining > 0
+      ? Number(courseOffer.seatsRemaining)
+      : null;
 
   // Discount offer only displays when master switch is ON, course offer is enabled, and NOT expired
   const isOfferEnabled =
@@ -124,4 +125,70 @@ export function hasLiveOffers(
   }
 
   return true;
+}
+
+/**
+ * Strips expired or disabled discount offer prices/deadlines before sending settings
+ * to public pages or RSC payloads so obsolete offer numbers never appear in HTML source.
+ */
+export function sanitizeOffersForPublic(
+  settings: OffersSettings,
+  courses?: Course[],
+  nowMs?: number
+): OffersSettings {
+  const effectiveNow = typeof nowMs === "number" ? nowMs : Date.now();
+  const timerAllowed =
+    settings.offerMode === "timed" || settings.offerMode === "both";
+  const globalEndsMs = settings.endsAt ? new Date(settings.endsAt).getTime() : NaN;
+  const isGlobalExpired =
+    timerAllowed &&
+    Boolean(settings.endsAt) &&
+    !Number.isNaN(globalEndsMs) &&
+    globalEndsMs <= effectiveNow;
+
+  const cleanCourseOffers: CourseOfferItem[] = [];
+
+  for (const item of settings.courseOffers || []) {
+    const course = courses?.find((c) => c.slug === item.courseSlug);
+    const courseEndsMs = item.endsAt ? new Date(item.endsAt).getTime() : NaN;
+    const hasCourseExpiry = Boolean(item.endsAt) && !Number.isNaN(courseEndsMs);
+    const itemExpired =
+      (hasCourseExpiry && courseEndsMs <= effectiveNow) ||
+      (!hasCourseExpiry && isGlobalExpired);
+
+    const hasValidDiscount =
+      Boolean(settings.hasActiveOffers) &&
+      Boolean(item.enabled) &&
+      !itemExpired &&
+      Number(item.offerPrice) > 0 &&
+      (!course || Number(item.offerPrice) < course.priceNumber);
+
+    const hasSeatsBadge =
+      !itemExpired &&
+      Boolean(item.showSeatsBadge) &&
+      Number(item.seatsRemaining) > 0;
+
+    if (!hasValidDiscount && !hasSeatsBadge) {
+      continue;
+    }
+
+    if (hasValidDiscount) {
+      cleanCourseOffers.push(item);
+    } else {
+      cleanCourseOffers.push({
+        courseSlug: item.courseSlug,
+        enabled: false,
+        offerPrice: 0,
+        showSeatsBadge: item.showSeatsBadge,
+        seatsRemaining: item.seatsRemaining,
+        endsAt: null,
+      });
+    }
+  }
+
+  return {
+    ...settings,
+    endsAt: isGlobalExpired ? null : settings.endsAt,
+    courseOffers: cleanCourseOffers,
+  };
 }

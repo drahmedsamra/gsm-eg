@@ -47,10 +47,10 @@ export const staticCourses: Course[] = [
     thumbnail: "https://iwovcjoddtvivakareuq.supabase.co/storage/v1/object/public/course-media/mobile-repair-course/thumbnail/mobile.webp",
     accent: "navy",
     price: {
-      ar: "5000 جنيه",
-      en: "EGP 5000",
+      ar: "7950 جنيه",
+      en: "EGP 7950",
     },
-    priceNumber: 5000,
+    priceNumber: 7950,
     longDescription: "تعلم صيانة الموبايل من البداية وحتي الإحتراف في كورس عملي مع أفضل مهندسين صيانه بالوطن العربي: تشخيص الأعطال بالمخططات وفحص بوردات الآيفون والأندرويد بأحدث أجهزة القياس.",
   },
   {
@@ -80,10 +80,10 @@ export const staticCourses: Course[] = [
     thumbnail: "https://iwovcjoddtvivakareuq.supabase.co/storage/v1/object/public/course-media/electronics-course/thumbnail/electronics.webp",
     accent: "navy",
     price: {
-      ar: "6950 جنيه",
-      en: "EGP 6950",
+      ar: "7950 جنيه",
+      en: "EGP 7950",
     },
-    priceNumber: 6950,
+    priceNumber: 7950,
     longDescription: "تعلم الإلكترونيات العملية من البداية للاحتراف مع المهندس أحمد سمرة: تحليل الدوائر، قياس المكونات، واكتشاف الأعطال.",
   },
   {
@@ -113,10 +113,10 @@ export const staticCourses: Course[] = [
     thumbnail: "https://iwovcjoddtvivakareuq.supabase.co/storage/v1/object/public/course-media/little-inventor-course/thumnail/kids%20.webp",
     accent: "blue",
     price: {
-      ar: "4950 جنيه",
-      en: "EGP 4950",
+      ar: "6000 جنيه",
+      en: "EGP 6000",
     },
-    priceNumber: 4950,
+    priceNumber: 6000,
     longDescription: "كورس المخترع الصغير يجمع بين البرمجة والإلكترونيات والروبوتات في تجربة تفاعلية ممتعة ومحفزة على الابتكار.",
   },
 ];
@@ -127,6 +127,15 @@ export const slugAliases: Record<string, string> = {
   "electronics": "electronics-course",
   "little-inventor": "little-inventor-course",
 };
+
+/**
+ * Selects the exact courses displayed on the Homepage:
+ * all explicitly marked courses, or the first 3 published courses if none are selected.
+ */
+export function selectHomeCourses(list: Course[]): Course[] {
+  const explicitFeatured = list.filter((c) => c.featuredOnHome === true);
+  return explicitFeatured.length > 0 ? explicitFeatured : list.slice(0, 3);
+}
 
 /**
  * Single Source of Truth: Fetch published courses merged with cloud overrides

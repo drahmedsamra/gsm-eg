@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { CheckCircle2, MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
 import { getCourseBySlug, getCourseWhatsAppUrl } from "@/data/courses";
 import { getOffersSettingsCached } from "@/lib/offersStore";
-import { resolveCourseOffer } from "@/lib/offerResolver";
+import { resolveCourseOffer, sanitizeOffersForPublic } from "@/lib/offerResolver";
 import { UrgencyBadge } from "@/components/UrgencyBadge";
 import { OfferCountdown } from "@/components/OfferCountdown";
 import { Footer } from "@/components/Footer";
@@ -97,7 +97,8 @@ export default async function CoursePage({ params }: PageProps) {
 
   const titleAr = typeof course.title === "string" ? course.title : course.title.ar;
   const descAr = typeof course.description === "string" ? course.description : course.description.ar;
-  const resolved = resolveCourseOffer(course, offersSettings);
+  const publicOffers = sanitizeOffersForPublic(offersSettings, [course]);
+  const resolved = resolveCourseOffer(course, publicOffers);
   const priceAr = `${resolved.effectivePrice} جنيه`;
   const oldPriceAr = resolved.crossedOutPrice ? `${resolved.crossedOutPrice} جنيه` : undefined;
   const durationAr = typeof course.duration === "string" ? course.duration : course.duration.ar;
@@ -131,10 +132,11 @@ export default async function CoursePage({ params }: PageProps) {
         offers: {
           "@type": "Offer",
           category: "Paid",
-          price: String(resolved.effectivePrice || 5000),
+          price: String(resolved.effectivePrice || course.priceNumber),
           priceCurrency: "EGP",
           availability: "https://schema.org/InStock",
           url: `https://gsm-eg.com/courses/${course.slug}`,
+          ...(resolved.endsAt ? { priceValidUntil: resolved.endsAt.split("T")[0] } : {}),
         },
       },
       {

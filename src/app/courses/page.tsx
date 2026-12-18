@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CoursesCatalogClient } from "@/components/CoursesCatalogClient";
 import { getCourses } from "@/data/courses";
 import { getOffersSettingsCached } from "@/lib/offersStore";
+import { resolveCourseOffer, sanitizeOffersForPublic } from "@/lib/offerResolver";
 import { Footer } from "@/components/Footer";
 import { FloatingActions } from "@/components/FloatingActions";
 
@@ -36,18 +37,44 @@ export default async function CoursesPage() {
     getCourses(),
     getOffersSettingsCached(),
   ]);
+  const publicOffers = sanitizeOffersForPublic(offersSettings, courses);
 
   const coursesSchema = {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: "كورسات أكاديمية جي اس ام مصر",
     description: "قائمة الدورات التدريبية المعتمدة في صيانة الموبايل والإلكترونيات والبرمجة للأطفال",
-    itemListElement: courses.map((course, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      name: typeof course.title === "string" ? course.title : course.title.ar,
-      url: `https://gsm-eg.com/courses/${course.slug}`,
-    })),
+    itemListElement: courses.map((course, index) => {
+      const resolved = resolveCourseOffer(course, publicOffers);
+      const courseUrl = `https://gsm-eg.com/courses/${course.slug}`;
+      return {
+        "@type": "ListItem",
+        position: index + 1,
+        item: {
+          "@type": "Course",
+          name: typeof course.title === "string" ? course.title : course.title.ar,
+          description:
+            typeof course.description === "string"
+              ? course.description
+              : course.description.ar,
+          url: courseUrl,
+          provider: {
+            "@type": "EducationalOrganization",
+            name: "أكاديمية جي اس ام مصر الدولية",
+            url: "https://gsm-eg.com",
+          },
+          offers: {
+            "@type": "Offer",
+            category: "Paid",
+            price: String(resolved.effectivePrice || course.priceNumber),
+            priceCurrency: "EGP",
+            availability: "https://schema.org/InStock",
+            url: courseUrl,
+            ...(resolved.endsAt ? { priceValidUntil: resolved.endsAt.split("T")[0] } : {}),
+          },
+        },
+      };
+    }),
   };
 
   return (
@@ -56,7 +83,7 @@ export default async function CoursesPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(coursesSchema) }}
       />
-      <CoursesCatalogClient courses={courses} offersSettings={offersSettings} />
+      <CoursesCatalogClient courses={courses} offersSettings={publicOffers} />
       <Footer />
       <FloatingActions />
     </>

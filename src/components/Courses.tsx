@@ -8,7 +8,11 @@ import { CourseCard } from "@/components/CourseCard";
 import { FadeIn } from "@/components/FadeIn";
 import { SectionTitle } from "@/components/SectionTitle";
 import { Container } from "@/components/ui/Container";
-import { courses as defaultCourses, type Course } from "@/data/courses";
+import {
+  courses as defaultCourses,
+  selectHomeCourses,
+  type Course,
+} from "@/data/courses";
 import type { OffersSettings } from "@/lib/offersStore";
 import { hasLiveOffers } from "@/lib/offerResolver";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
@@ -26,8 +30,7 @@ export function Courses({
 }: CoursesProps) {
   const { t, locale } = useLocale();
   const displayCourses = initialCourses && initialCourses.length > 0 ? initialCourses : defaultCourses;
-  const explicitFeatured = displayCourses.filter((c) => c.featuredOnHome === true);
-  const homeCourses = explicitFeatured.length > 0 ? explicitFeatured : displayCourses.slice(0, 3);
+  const homeCourses = selectHomeCourses(displayCourses);
   const [nowMs, setNowMs] = useState<number | undefined>(serverNow);
 
   useEffect(() => {
