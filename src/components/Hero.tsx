@@ -102,7 +102,7 @@ export function Hero() {
 
           {/* Hero Image */}
           <div className="order-first lg:order-last">
-            <HeroVisual locale={locale} />
+            <HeroVisual />
           </div>
 
         </div>

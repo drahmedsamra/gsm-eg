@@ -3,11 +3,6 @@ import type { Locale, LocalizedString } from "./types";
 const ui = {
   bookNow: { ar: "احجز الآن", en: "Book Now" },
 
-  bookSeat: {
-    ar: "احجز مقعدك",
-    en: "Book your seat",
-  },
-
   exploreCourses: {
     ar: "استكشف الدورات",
     en: "Explore courses",
@@ -63,21 +58,6 @@ const ui = {
     en: "Switch to Arabic",
   },
 
-  heroBadge: {
-    ar: "اكاديمية جي اس ام مصر — لهندسة الإلكترونيات والصيانة والبرمجيات",
-    en: "GSM Egypt Academy — Electronics Engineering, Mobile Maintenance & Software Academy",
-  },
-
-  heroTitle: {
-    ar: "التدريب علي الإلكترونيات والصيانة والبرمجيات",
-    en: "Learn Electronics, Maintenance & Software Development",
-  },
-
-  heroSubtitle: {
-    ar: "نقدم برامج تدريبية عملية ومتخصصة في الإلكترونيات والبرمجيات وصيانة الموبايل، بالإضافة إلى قسم مخصص للأطفال لتعلم البرمجة والروبوتات والذكاء الاصطناعي بأسلوب تفاعلي حديث يعتمد على التطبيق العملي والمشاريع الحقيقية.",
-    en: "We provide practical and specialized training programs in electronics, software development, and mobile maintenance, in addition to a dedicated kids’ section for coding, robotics, and AI through an interactive hands-on learning experience focused on real projects and practical application.",
-  },
-
   coursesEyebrow: {
     ar: "دوراتنا التدريبية",
     en: "Our programs",
@@ -91,11 +71,6 @@ const ui = {
   coursesDesc: {
     ar: "كورسات عملية تناسب مختلف الأعمار .",
     en: "Practical courses for all age groups with one of the strongest Egyptian .",
-  },
-
-  whyEyebrow: {
-    ar: "لماذا نحن",
-    en: "Why us",
   },
 
   whyTitle: {
@@ -138,26 +113,6 @@ const ui = {
     en: "Labs, workshops, achievements, and graduations.",
   },
 
-  galleryPrev: {
-    ar: "السابق",
-    en: "Previous",
-  },
-
-  galleryNext: {
-    ar: "التالي",
-    en: "Next",
-  },
-
-  galleryClose: {
-    ar: "إغلاق",
-    en: "Close",
-  },
-
-  galleryView: {
-    ar: "عرض صورة:",
-    en: "View image:",
-  },
-
   faqEyebrow: {
     ar: "الأسئلة الشائعة",
     en: "FAQ",
@@ -171,11 +126,6 @@ const ui = {
   faqDesc: {
     ar: "إجابات سريعة — تواصل معنا عبر واتساب لأي استفسار إضافي.",
     en: "Quick answers — reach us on WhatsApp for anything else.",
-  },
-
-  contactEyebrow: {
-    ar: "احجز مقعدك",
-    en: "Book your seat",
   },
 
   contactTitle: {
@@ -243,11 +193,6 @@ const ui = {
     en: "Our team will contact you after registration",
   },
 
-  formSubmit: {
-    ar: "إرسال الطلب",
-    en: "Send request",
-  },
-
   formSending: {
     ar: "جاري الإرسال...",
     en: "Sending...",
@@ -291,11 +236,6 @@ const ui = {
   statsAria: {
     ar: "إحصائيات الأكاديمية",
     en: "Academy statistics",
-  },
-
-  whatsappAria: {
-    ar: "تواصل عبر واتساب",
-    en: "Contact on WhatsApp",
   },
 
   footerDesc: {

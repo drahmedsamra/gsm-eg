@@ -6,10 +6,7 @@ export const defaultImages = {
   courses: {
     mobile: "/assets/images/courses-images/mobile.webp",
     electronics: "/assets/images/courses-images/electronics.webp",
-    kids: "/assets/images/courses-images/kids.webp",
     robotics: "/assets/images/courses-images/robot.webp",
-    ai: "/assets/images/mobile-repair/mobile-course-cover.webp",
-    programming: "/assets/images/kids-inventor/kids-inventor-course-cover.webp",
   },
 
   gallery: {
@@ -28,13 +25,6 @@ export const defaultImages = {
     "graduation-13": "/assets/images/gallery/graduation13.webp",
     "lab-1": "/assets/images/gallery/lab1.webp",
     "lab-2": "/assets/images/gallery/lab2.webp",
-
-
-
-
-
-
-
   },
 
   avatars: {
@@ -58,17 +48,14 @@ export type ImageCategory = keyof typeof defaultImages;
 export function getDefaultImageSrc(
   category: ImageCategory,
   id: string,
-): string |undefined {
+): string | undefined {
   const group = defaultImages[category] as Record<string, string>;
   return group[id];
 }
 
 /** Monogram for fallback tiles — subtle, on-brand */
 export const mediaFallbackGlyphs: Partial<Record<string, string>> = {
-  programming: "dev",
   electronics: "hw",
-  ai: "AI",
   robotics: "bot",
   mobile: "mob",
-  kids: "edu",
 };

@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "../styles/animations.css";
 @import "../styles/media-grade.css";
 
 :root {
@@ -97,32 +96,4 @@ p {
 
 .glow-blue {
   box-shadow: 0 0 40px rgba(26, 26, 255, 0.15);
-}
-
-.glow-red {
-  box-shadow: 0 0 40px rgba(213, 0, 0, 0.12);
-}
-
-.text-gradient-brand {
-  background: linear-gradient(
-    135deg,
-    var(--gsm-navy) 0%,
-    var(--gsm-blue) 100%
-  );
-
-  -webkit-background-clip: text;
-  background-clip: text;
-
-  color: transparent;
-}
-
-.section-dark {
-  background: linear-gradient(
-    160deg,
-    #06004f 0%,
-    #0a0860 45%,
-    #121280 100%
-  );
-
-  color: #f5f7fb;
 }

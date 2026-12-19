@@ -1,13 +1,6 @@
 import Image from "next/image";
 
-// import { FloatingCards } from "./FloatingCards";
-
-type HeroVisualProps = {
-  locale?: "ar" | "en";
-};
-
-export function HeroVisual({ locale }: HeroVisualProps) {
-  void locale;
+export function HeroVisual() {
   return (
     <div
       className="relative mx-auto w-full max-w-2xl"
@@ -30,9 +23,6 @@ export function HeroVisual({ locale }: HeroVisualProps) {
           className="block h-auto w-full object-cover"
         />
       </div>
-
-      {/* Floating Cards */}
-      {/* <FloatingCards locale={locale} /> */}
     </div>
   );
 }

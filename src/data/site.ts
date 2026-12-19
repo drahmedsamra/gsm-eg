@@ -1,14 +1,6 @@
 import type { LocalizedString } from "@/lib/i18n/types";
 
 export const siteConfig = {
-  name: "جي اس ام مصر",
-  nameAr: "جي اس ام مصر",
-
-  description: {
-    ar: "جي اس ام مصر لهندسة الإلكترونيات والصيانة والبرمجة — كورسات احترافية في صيانة الموبايل والإلكترونيات والبرمجة والذكاء الاصطناعي.",
-    en: "GSM Egypt for Electronics Engineering, Maintenance & Programming.",
-  } satisfies LocalizedString,
-
   url: "https://gsm-eg.com",
 
   whatsapp: {
